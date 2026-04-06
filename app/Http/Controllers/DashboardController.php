@@ -109,6 +109,7 @@ class DashboardController extends Controller
                 ->groupBy('status')
                 ->pluck('total', 'status');
 
+            $totalRevenue = (float) ClientInvoice::query()->sum('amount_paid');
             $conversionBase = QuoteBuild::query()
             ->when($conversionFromDate !== null, function ($query) use ($conversionFromDate): void {
                 $query->where(function ($inner) use ($conversionFromDate): void {
@@ -290,6 +291,7 @@ class DashboardController extends Controller
             $funnelLost = 0;
             $funnelAvgTotal = 0;
             $todayAiUsage = (object) ['total_requests' => 0, 'total_tokens' => 0, 'total_cost' => 0];
+            $totalRevenue = 0.0;
             $leads = new LengthAwarePaginator([], 0, 12, 1, ['path' => $request->url(), 'pageName' => 'leads_page']);
             $quotes = new LengthAwarePaginator([], 0, 12, 1, ['path' => $request->url(), 'pageName' => 'quotes_page']);
             $pendingFollowUps = collect();
@@ -337,6 +339,7 @@ class DashboardController extends Controller
                 'requests_today' => (int) ($todayAiUsage->total_requests ?? 0),
                 'tokens_today' => (int) ($todayAiUsage->total_tokens ?? 0),
                 'cost_today' => (float) ($todayAiUsage->total_cost ?? 0),
+                'revenue_total' => $totalRevenue,
             ],
             'widgetVisibility' => [
                 'can_view_financial_widgets' => $canViewFinancialWidgets,
@@ -816,7 +819,7 @@ class DashboardController extends Controller
         $ics = implode("\r\n", [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//Maccento CRM//Project Calendar//EN',
+            'PRODID:-//' . config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM') . '//Project Calendar//EN',
             'CALSCALE:GREGORIAN',
             'BEGIN:VEVENT',
             'UID:' . $uid,
@@ -1330,6 +1333,11 @@ class DashboardController extends Controller
             'gemini_api_key' => ['nullable', 'string', 'max:255'],
             'gemini_base_url' => ['nullable', 'string', 'max:255'],
             'gemini_model' => ['nullable', 'string', 'max:120'],
+            'web_search_enabled' => ['nullable', 'in:0,1'],
+            'web_search_provider' => ['nullable', 'string', 'max:60'],
+            'web_search_api_key' => ['nullable', 'string', 'max:255'],
+            'web_search_base_url' => ['nullable', 'string', 'max:255'],
+            'web_search_max_results' => ['nullable', 'integer', 'min:1', 'max:8'],
         ]);
 
         $settings = $this->resolveApiIntegrationSettings();
@@ -1381,6 +1389,11 @@ class DashboardController extends Controller
             'gemini_api_key' => $validated['gemini_api_key'] ?? null,
             'gemini_base_url' => $validated['gemini_base_url'] ?? null,
             'gemini_model' => $validated['gemini_model'] ?? null,
+            'web_search_enabled' => isset($validated['web_search_enabled']) ? (bool) $validated['web_search_enabled'] : null,
+            'web_search_provider' => $validated['web_search_provider'] ?? null,
+            'web_search_api_key' => $validated['web_search_api_key'] ?? null,
+            'web_search_base_url' => $validated['web_search_base_url'] ?? null,
+            'web_search_max_results' => $validated['web_search_max_results'] ?? null,
         ]);
         $settings->save();
 
@@ -1593,14 +1606,22 @@ class DashboardController extends Controller
             'tone' => ['nullable', 'string', 'max:80'],
             'template' => ['nullable', 'string', 'in:custom,cold_followup,quote_reminder,no_response_nudge'],
             'recipient_name' => ['nullable', 'string', 'max:120'],
+            'recipient_email' => ['nullable', 'email', 'max:255'],
+            'subject' => ['nullable', 'string', 'max:180'],
             'context' => ['nullable', 'string', 'max:5000'],
         ]);
 
         $tone = trim((string) ($validated['tone'] ?? 'professional'));
         $template = trim((string) ($validated['template'] ?? 'custom'));
         $recipientName = trim((string) ($validated['recipient_name'] ?? ''));
+        $recipientEmail = trim((string) ($validated['recipient_email'] ?? ''));
+        $currentSubject = trim((string) ($validated['subject'] ?? ''));
         $context = trim((string) ($validated['context'] ?? ''));
         $goal = trim((string) ($validated['goal'] ?? ''));
+
+        if ($recipientName === '' && $recipientEmail !== '') {
+            $recipientName = Str::before($recipientEmail, '@');
+        }
 
         $templateInstructions = [
             'custom' => 'Use a general business outreach structure.',
@@ -1636,6 +1657,8 @@ class DashboardController extends Controller
             'Template instruction: ' . $templateInstructions[$resolvedTemplate],
             'Tone: ' . ($tone !== '' ? $tone : 'professional'),
             'Recipient name: ' . ($recipientName !== '' ? $recipientName : 'Not provided'),
+            'Recipient email: ' . ($recipientEmail !== '' ? $recipientEmail : 'Not provided'),
+            'Current subject: ' . ($currentSubject !== '' ? $currentSubject : 'Not provided'),
             'Goal: ' . $goal,
             'Context: ' . ($context !== '' ? $context : 'No additional context'),
         ]);
@@ -1832,7 +1855,7 @@ class DashboardController extends Controller
             return back()->withErrors(['lead' => 'This lead does not have an email address.']);
         }
 
-        $subject = 'Follow-up from Maccento CRM';
+        $subject = 'Follow-up from ' . config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM');
         if (!blank($lead->service_type)) {
             $subject = 'Follow-up for your ' . (string) $lead->service_type . ' request';
         }
@@ -1840,7 +1863,7 @@ class DashboardController extends Controller
         $message = implode("\n", [
             'Hi ' . ($lead->name ?: 'there') . ',',
             '',
-            'Thank you for your interest in Maccento. We are following up to help you move forward with your request.',
+            'Thank you for your interest in Dynamic Real Estate Media. We are following up to help you move forward with your request.',
             'Please reply to this email with your availability and preferred next step.',
             '',
             'Best regards,',
@@ -1964,10 +1987,10 @@ class DashboardController extends Controller
 
             $mailer->send(new BrandedNotificationMail(
                 subjectLine: $subject,
-                heading: 'Message from Maccento CRM',
+                heading: 'Message from ' . config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM'),
                 bodyLines: $this->emailBodyToLines($body),
                 intro: 'This message was sent from your CRM Email Center.',
-                ctaLabel: 'Open Maccento CRM',
+                ctaLabel: 'Open ' . config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM'),
                 ctaUrl: route('admin.emails.sent'),
                 footerNote: 'Need help? Reply to this email and our team will assist you.',
                 emailLogId: $emailLog?->id,
@@ -2531,6 +2554,13 @@ class DashboardController extends Controller
     {
         $status = trim((string) $request->string('status'));
         $search = trim((string) $request->string('search'));
+        $statusOptions = [
+            'pending' => 'Pending Registration',
+            'active' => 'Active',
+            'vip' => 'VIP',
+            'inactive' => 'Inactive',
+            'blocked' => 'Blocked',
+        ];
 
         $clients = Client::query()
             ->withCount(['projects', 'invoices', 'serviceRequests'])
@@ -2548,6 +2578,10 @@ class DashboardController extends Controller
                         ->orWhere('email', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%")
                         ->orWhere('company', 'like', "%{$search}%");
+
+                    if ($this->tableHasColumn('clients', 'address')) {
+                        $inner->orWhere('address', 'like', "%{$search}%");
+                    }
                 });
             })
             ->latest('id')
@@ -2567,6 +2601,8 @@ class DashboardController extends Controller
                 'status' => $status,
                 'search' => $search,
             ],
+            'statusOptions' => $statusOptions,
+            'pendingRegistrations' => Client::query()->where('status', 'pending')->count(),
         ]);
     }
 
@@ -3057,8 +3093,9 @@ class DashboardController extends Controller
             ],
             'phone' => ['nullable', 'string', 'max:30'],
             'company' => ['nullable', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
             'role' => ['required', 'in:client'],
-            'status' => ['required', 'in:active,vip,inactive'],
+            'status' => ['required', 'in:pending,active,vip,inactive,blocked'],
             'notes' => ['nullable', 'string', 'max:1500'],
         ]);
 
@@ -3074,6 +3111,7 @@ class DashboardController extends Controller
             if ($this->tableHasColumn('users', 'phone') && blank($linkedUser->phone) && !blank($validated['phone'] ?? null)) {
                 $linkedUser->phone = (string) $validated['phone'];
             }
+            $linkedUser->name = $validated['name'];
             $linkedUser->password = $passwordForAdmin;
             if ($this->tableHasColumn('users', 'role') && !in_array((string) $linkedUser->role, ['client'], true)) {
                 $linkedUser->role = $validated['role'];
@@ -3107,7 +3145,7 @@ class DashboardController extends Controller
             $clientCreated = true;
         }
 
-        $clientBefore = $client->exists ? $client->only(['name', 'email', 'phone', 'company', 'status']) : null;
+        $clientBefore = $client->exists ? $client->only(['name', 'email', 'phone', 'company', 'address', 'status']) : null;
 
         $client->fill($this->filterTableColumns('clients', [
             'user_id' => $linkedUser->id,
@@ -3116,6 +3154,7 @@ class DashboardController extends Controller
             'email' => $email,
             'phone' => $validated['phone'] ?? null,
             'company' => $validated['company'] ?? null,
+            'address' => $validated['address'] ?? null,
             'status' => $validated['status'],
             'notes' => $validated['notes'] ?? null,
         ]));
@@ -3133,11 +3172,88 @@ class DashboardController extends Controller
             $clientCreated ? 'Client created: ' . ($client->name ?: ('Client #' . $client->id)) : 'Client updated: ' . ($client->name ?: ('Client #' . $client->id)),
             [
                 'before' => $clientBefore,
-                'after' => $client->only(['name', 'email', 'phone', 'company', 'status']),
+                'after' => $client->only(['name', 'email', 'phone', 'company', 'address', 'status']),
             ]
         );
 
         return redirect()->route('admin.clients.show', $client)->with('status', "{$statusMessage} {$accountMessage} Login password has been set.");
+    }
+
+    public function adminClientUpdate(Request $request, Client $client): RedirectResponse
+    {
+        $this->ensurePipelineWriteAccess($request);
+
+        $linkedUserId = $client->user_id ?: $client->user?->id;
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($linkedUserId),
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:30',
+                Rule::unique('users', 'phone')->ignore($linkedUserId),
+            ],
+            'company' => ['nullable', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'status' => ['required', 'in:pending,active,vip,inactive,blocked'],
+            'notes' => ['nullable', 'string', 'max:1500'],
+        ]);
+
+        $before = $client->only(['name', 'email', 'phone', 'company', 'address', 'status', 'notes']);
+        $email = strtolower(trim((string) $validated['email']));
+
+        $client->fill($this->filterTableColumns('clients', [
+            'name' => trim((string) $validated['name']),
+            'email' => $email,
+            'phone' => $validated['phone'] ?? null,
+            'company' => $validated['company'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'status' => $validated['status'],
+            'notes' => $validated['notes'] ?? null,
+        ]));
+        $client->save();
+
+        $linkedUser = $client->user;
+        if (!$linkedUser && $email != '') {
+            $linkedUser = User::query()->where('email', $email)->first();
+            if ($linkedUser) {
+                $client->user_id = $linkedUser->id;
+                $client->save();
+            }
+        }
+
+        if ($linkedUser) {
+            $linkedUser->name = trim((string) $validated['name']);
+            $linkedUser->email = $email;
+            if ($this->tableHasColumn('users', 'phone')) {
+                $linkedUser->phone = $validated['phone'] ?? null;
+            }
+            if ($this->tableHasColumn('users', 'role') && !in_array((string) $linkedUser->role, ['client'], true)) {
+                $linkedUser->role = 'client';
+            }
+            $linkedUser->save();
+        }
+
+        $this->logActivity(
+            $request,
+            'client',
+            $client->id,
+            $client->id,
+            $request->user(),
+            'update',
+            'Client updated: ' . ($client->name ?: ('Client #' . $client->id)),
+            [
+                'before' => $before,
+                'after' => $client->only(['name', 'email', 'phone', 'company', 'address', 'status', 'notes']),
+            ]
+        );
+
+        return redirect()->route('admin.clients.show', $client)->with('status', 'Client details updated successfully.');
     }
 
     private function filterTableColumns(string $table, array $attributes): array
@@ -3182,13 +3298,115 @@ class DashboardController extends Controller
         ]);
     }
 
+    public function adminUserShow(Request $request, User $user): View
+    {
+        $this->ensureOwnerAdminAccess($request);
+
+        $user->loadMissing('client');
+
+        return view('admin.user-show', [
+            'account' => $user,
+            'linkedClient' => $user->client,
+            'roles' => array_values(array_unique(array_merge(['admin', 'manager', 'photographer', 'editor', 'client'], [$user->role]))),
+        ]);
+    }
+
+    public function adminUserUpdate(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureOwnerAdminAccess($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'role' => ['required', 'in:admin,owner,manager,photographer,editor,client'],
+            'password' => [
+                'nullable',
+                'confirmed',
+                'string',
+                Password::min(8)->mixedCase()->letters()->numbers()->symbols()->uncompromised(),
+            ],
+            'company' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:1500'],
+        ]);
+
+        if ((int) $request->user()?->id === (int) $user->id && !in_array($validated['role'], ['admin', 'owner'], true)) {
+            return back()->withErrors(['role' => 'You cannot remove your own admin access from this screen.'])->withInput();
+        }
+
+        $before = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+            'client_company' => $user->client?->company,
+            'client_notes' => $user->client?->notes,
+        ];
+
+        $email = strtolower(trim((string) $validated['email']));
+        $newPassword = trim((string) ($validated['password'] ?? ''));
+
+        $user->name = $validated['name'];
+        $user->email = $email;
+        $user->phone = $validated['phone'] ?? null;
+        $user->role = $validated['role'];
+        if ($newPassword !== '') {
+            $user->password = $newPassword;
+        }
+        $user->save();
+
+        $user->loadMissing('client');
+
+        if ($validated['role'] === 'client' || $user->client) {
+            Client::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'created_by' => $user->client?->created_by ?: ($request->user()?->id ?: null),
+                    'name' => $validated['name'],
+                    'email' => $email,
+                    'phone' => $validated['phone'] ?? null,
+                    'company' => $validated['company'] ?? ($user->client?->company),
+                    'status' => $user->client?->status ?: 'active',
+                    'notes' => $validated['notes'] ?? ($user->client?->notes) ?? 'Updated from user account manager.',
+                ]
+            );
+        }
+
+        $user->refresh()->loadMissing('client');
+
+        $this->logActivity(
+            $request,
+            'user',
+            $user->id,
+            $user->client?->id,
+            $request->user(),
+            'update',
+            'User updated: ' . ($user->email ?: ('User #' . $user->id)),
+            [
+                'before' => $before,
+                'after' => [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'role' => $user->role,
+                    'client_company' => $user->client?->company,
+                    'client_notes' => $user->client?->notes,
+                    'password_changed' => $newPassword !== '',
+                ],
+            ]
+        );
+
+        return redirect()
+            ->route('admin.users.show', $user)
+            ->with('status', $newPassword !== '' ? 'User account updated and password reset successfully.' : 'User account updated successfully.');
+    }
     public function adminUserStore(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'role' => ['required', 'in:admin,manager,photographer,editor,client'],
+            'role' => ['required', 'in:admin,owner,manager,photographer,editor,client'],
             'password' => [
                 'nullable',
                 'string',
@@ -3254,6 +3472,10 @@ class DashboardController extends Controller
 
         if ((int) $request->user()?->id === (int) $user->id) {
             return back()->withErrors(['user' => 'You cannot delete your own account while logged in.']);
+        }
+
+        if (method_exists($user, 'isProtectedDemoUser') && $user->isProtectedDemoUser()) {
+            return back()->withErrors(['user' => 'Protected demo users cannot be deleted.']);
         }
 
         $display = $user->email ?: $user->name;
@@ -6242,7 +6464,7 @@ public function userDeliveriesIndex(Request $request): View
                 'application_context' => [
                     'return_url' => route('user.invoices.paypal.success', $invoice),
                     'cancel_url' => route('user.invoices.pay', $invoice),
-                    'brand_name' => 'Maccento CRM',
+                    'brand_name' => config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM'),
                 ],
             ]);
 
@@ -7522,7 +7744,7 @@ public function userDeliveriesIndex(Request $request): View
 
             $mailer->send(new BrandedNotificationMail(
                 subjectLine: $subject,
-                heading: 'Message from Maccento CRM',
+                heading: 'Message from ' . config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM'),
                 bodyLines: $this->emailBodyToLines($message),
                 intro: 'This message was sent from your CRM Email Center.',
                 ctaLabel: 'Open Email Center',
@@ -7638,9 +7860,9 @@ public function userDeliveriesIndex(Request $request): View
 
         if ($templateKey === 'delivery_test') {
             return [
-                'subject' => 'Maccento CRM Delivery Test [' . now()->format('Y-m-d H:i') . ']',
+                'subject' => config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM') . ' Delivery Test [' . now()->format('Y-m-d H:i') . ']',
                 'body' => implode("\n", [
-                    'This is a one-click delivery test from Maccento CRM.',
+                    'This is a one-click delivery test from ' . config('branding.crm_name', config('app.name', 'Dynamic Real Estate Media') . ' CRM') . '.',
                     '',
                     'Mail transport is active and this inbox is receiving notifications.',
                     'Environment: ' . config('app.env'),
@@ -8362,6 +8584,11 @@ public function userDeliveriesIndex(Request $request): View
         $displaySettings->gemini_api_key = $this->resolveIntegrationValue($settings->gemini_api_key, 'GEMINI_API_KEY');
         $displaySettings->gemini_base_url = $this->resolveIntegrationValue($settings->gemini_base_url, 'GEMINI_BASE_URL');
         $displaySettings->gemini_model = $this->resolveIntegrationValue($settings->gemini_model, 'GEMINI_MODEL');
+        $displaySettings->web_search_enabled = $this->resolveIntegrationFlag($settings->web_search_enabled, 'WEB_SEARCH_ENABLED', false);
+        $displaySettings->web_search_provider = $this->resolveIntegrationValue($settings->web_search_provider, 'WEB_SEARCH_PROVIDER');
+        $displaySettings->web_search_api_key = $this->resolveIntegrationValue($settings->web_search_api_key, 'WEB_SEARCH_API_KEY');
+        $displaySettings->web_search_base_url = $this->resolveIntegrationValue($settings->web_search_base_url, 'WEB_SEARCH_BASE_URL');
+        $displaySettings->web_search_max_results = $settings->web_search_max_results ?? (int) env('WEB_SEARCH_MAX_RESULTS', 5);
 
         return $displaySettings;
     }
@@ -8899,4 +9126,16 @@ public function userDeliveriesIndex(Request $request): View
         return 'INV-' . $date . '-' . strtoupper(uniqid());
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
 

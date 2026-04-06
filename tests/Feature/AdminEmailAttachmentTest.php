@@ -66,7 +66,7 @@ class AdminEmailAttachmentTest extends TestCase
         $draft = EmailDraft::query()->create([
             'created_by' => $admin->id,
             'recipient_email' => 'client@example.com',
-            'reply_to' => 'crm@reply.maccento.ca',
+            'reply_to' => 'crm@example.com',
             'subject' => 'Follow-up',
             'message' => 'Checking in with you.',
             'status' => 'draft',
@@ -88,3 +88,5 @@ class AdminEmailAttachmentTest extends TestCase
         $this->assertSame('sent', $draft->status);
     }
 }
+
+

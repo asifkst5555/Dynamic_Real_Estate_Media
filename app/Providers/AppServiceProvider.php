@@ -5,8 +5,8 @@ namespace App\Providers;
 use App\Models\ApiIntegrationSetting;
 use App\Models\PanelNotification;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->applyApiIntegrationMailSettings();
         $this->applyApiIntegrationAiSettings();
+        $this->applyApiIntegrationWebSearchSettings();
         $this->applyApiIntegrationStorageSettings();
 
         View::composer('layouts.panel', function ($view): void {
@@ -165,6 +166,45 @@ class AppServiceProvider extends ServiceProvider
             $geminiModel = trim((string) ($settings->gemini_model ?? ''));
             if ($geminiModel !== '') {
                 config(['ai.gemini.model' => $geminiModel]);
+            }
+        } catch (\Throwable $exception) {
+            return;
+        }
+    }
+
+    private function applyApiIntegrationWebSearchSettings(): void
+    {
+        try {
+            if (!Schema::hasTable('api_integration_settings')) {
+                return;
+            }
+
+            $settings = ApiIntegrationSetting::query()->first();
+            if (!$settings) {
+                return;
+            }
+
+            if ($settings->web_search_enabled !== null) {
+                config(['web_search.enabled' => (bool) $settings->web_search_enabled]);
+            }
+
+            $provider = trim((string) ($settings->web_search_provider ?? ''));
+            if ($provider !== '') {
+                config(['web_search.provider' => $provider]);
+            }
+
+            $apiKey = trim((string) ($settings->web_search_api_key ?? ''));
+            if ($apiKey !== '') {
+                config(['web_search.api_key' => $apiKey]);
+            }
+
+            $baseUrl = trim((string) ($settings->web_search_base_url ?? ''));
+            if ($baseUrl !== '') {
+                config(['web_search.base_url' => $baseUrl]);
+            }
+
+            if (!empty($settings->web_search_max_results)) {
+                config(['web_search.max_results' => (int) $settings->web_search_max_results]);
             }
         } catch (\Throwable $exception) {
             return;

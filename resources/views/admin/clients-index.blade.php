@@ -1,7 +1,7 @@
 @extends('layouts.panel', [
   'title' => 'Client Management',
   'heading' => 'Client Management',
-  'subheading' => 'Create clients, track requests, and open full client workspace.',
+  'subheading' => 'Review registrations, manage client accounts, and open full client workspaces.',
 ])
 
 @section('content')
@@ -89,17 +89,47 @@
     margin-bottom: 1rem;
   }
 
-  .clients-filters .panel-form-row > .panel-input {
-    flex: 1 1 420px;
+  .clients-filters .panel-form-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 0;
   }
 
-  .clients-filters .panel-form-row > .panel-select {
-    flex: 0 0 220px;
+  .clients-filter-fields {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .clients-filter-fields .panel-input,
+  .clients-filter-fields .panel-select {
+    width: 100%;
+    min-width: 0;
   }
 
   .clients-filters .panel-form-row > .panel-btn,
   .clients-filters .panel-form-row > .panel-link {
     flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .clients-status-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid #ead0d6;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #fff7f8 0%, #fffefe 100%);
+  }
+
+  .clients-status-banner strong {
+    color: #8c1528;
   }
 
   .clients-admin-shell .panel-table thead th {
@@ -126,6 +156,8 @@
   }
 
   .clients-request-form {
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 0.75rem;
     margin-bottom: 0;
@@ -133,10 +165,12 @@
 
   .clients-request-form .panel-select {
     flex: 1 1 240px;
+    min-width: 220px;
   }
 
   .clients-request-form .panel-btn {
     flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   @media (max-width: 900px) {
@@ -162,12 +196,18 @@
 
     .clients-form-grid .panel-form-row,
     .clients-table-shell .panel-form-row,
-    .clients-request-form {
+    .clients-request-form,
+    .clients-status-banner {
       align-items: stretch;
+      flex-direction: column;
     }
 
-    .clients-filters .panel-form-row > .panel-input,
-    .clients-filters .panel-form-row > .panel-select,
+    .clients-filter-fields {
+      flex: 1 1 100%;
+      width: 100%;
+      grid-template-columns: 1fr;
+    }
+
     .clients-filters .panel-form-row > .panel-btn,
     .clients-filters .panel-form-row > .panel-link,
     .clients-request-form .panel-select,
@@ -201,27 +241,41 @@
 <div class="clients-admin-shell">
 @php
   $canDeleteClients = in_array(strtolower(trim((string) auth()->user()?->role)), ['owner', 'admin'], true);
+  $isPendingView = $filters['status'] === 'pending';
 @endphp
+
+@if($pendingRegistrations > 0)
+<section class="clients-status-banner">
+  <div>
+    <strong>{{ number_format($pendingRegistrations) }} pending client registration{{ $pendingRegistrations === 1 ? '' : 's' }}</strong>
+    <div class="section-kicker">Self-registered clients appear here until an admin reviews and updates their status.</div>
+  </div>
+  <a class="panel-btn panel-btn-primary" href="{{ route('admin.clients.index', ['status' => 'pending']) }}">Open Registrations</a>
+</section>
+@endif
+
 <section class="panel-card clients-form-shell">
   <h2 class="panel-section-title">Add Client</h2>
-  <span class="section-kicker">Create a clean client record with login, contact details, and notes.</span>
+  <span class="section-kicker">Create a clean client record with login access, business details, and notes.</span>
   <form method="post" action="{{ route('admin.clients.store') }}" class="clients-form-grid">
     @csrf
     <div class="panel-form-row">
       <input class="panel-input" type="text" name="name" placeholder="Client name" required>
+      <input class="panel-input" type="text" name="company" placeholder="Company/Team">
+      <input class="panel-input" type="text" name="address" placeholder="Address">
+    </div>
+    <div class="panel-form-row">
       <input class="panel-input" type="email" name="email" placeholder="Email (used for login)" required>
+      <input class="panel-input" type="text" name="phone" placeholder="Phone">
       <input class="panel-input" type="text" name="password" placeholder="Login password (min 8 chars)" required>
     </div>
     <div class="panel-form-row">
-      <input class="panel-input" type="text" name="phone" placeholder="Phone">
       <select class="panel-select" name="role" required>
         <option value="client">Client</option>
-        
       </select>
-      <input class="panel-input" type="text" name="company" placeholder="Company/Team">
       <select class="panel-select" name="status" required>
-        @foreach(['active' => 'Active', 'vip' => 'VIP', 'inactive' => 'Inactive'] as $value => $label)
-        <option value="{{ $value }}">{{ $label }}</option>
+        @foreach($statusOptions as $value => $label)
+        <option value="{{ $value }}" @selected($value === 'active')>{{ $label }}</option>
         @endforeach
       </select>
     </div>
@@ -233,31 +287,42 @@
 </section>
 
 <section class="panel-card clients-table-shell">
-  <h2 class="panel-section-title">Clients</h2>
-  <span class="section-kicker">Search and open client records without crowding the table header.</span>
+  <h2 class="panel-section-title">{{ $isPendingView ? 'Client Registrations' : 'Clients' }}</h2>
+  <span class="section-kicker">{{ $isPendingView ? 'Pending registrations appear here first so admin can review, edit, activate, or block them.' : 'Search and open client records without crowding the table header.' }}</span>
   <form method="get" class="clients-filters">
     <div class="panel-form-row">
-      <input class="panel-input" type="text" name="search" value="{{ $filters['search'] }}" placeholder="Search client/email/company">
-      <select class="panel-select" name="status">
-        <option value="">All status</option>
-        @foreach(['active' => 'Active', 'vip' => 'VIP', 'inactive' => 'Inactive'] as $value => $label)
-        <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
-        @endforeach
-      </select>
+      <div class="clients-filter-fields">
+        <input class="panel-input" type="text" name="search" value="{{ $filters['search'] }}" placeholder="Search client/email/company/address">
+        <select class="panel-select" name="status">
+          <option value="">All status</option>
+          @foreach($statusOptions as $value => $label)
+          <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
+          @endforeach
+        </select>
+      </div>
       <button class="panel-btn panel-btn-primary" type="submit">Filter</button>
       <a class="panel-link" href="{{ route('admin.clients.index') }}">Clear</a>
     </div>
   </form>
   <div class="panel-table-wrap">
     <table class="panel-table">
-      <thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Status</th><th>Projects</th><th>Invoices</th><th>Requests</th><th>Action</th></tr></thead>
+      <thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Company</th><th>Status</th><th>Projects</th><th>Invoices</th><th>Requests</th><th>Action</th></tr></thead>
       <tbody>
         @forelse($clients as $client)
         <tr>
           <td>#{{ $client->id }}</td>
-          <td>{{ $client->name }}</td>
-          <td>{{ $client->email ?: ($client->phone ?: '-') }}</td>
-          <td><span class="panel-badge">{{ $client->status }}</span></td>
+          <td>
+            {{ $client->name }}
+            @if(!blank($client->address))
+            <div class="panel-muted">{{ $client->address }}</div>
+            @endif
+          </td>
+          <td>
+            {{ $client->email ?: '-' }}
+            <div class="panel-muted">{{ $client->phone ?: '-' }}</div>
+          </td>
+          <td>{{ $client->company ?: '-' }}</td>
+          <td><span class="panel-badge">{{ $statusOptions[$client->status] ?? ucfirst($client->status) }}</span></td>
           <td>{{ $client->projects_count }}</td>
           <td>{{ $client->invoices_count }}</td>
           <td>{{ $client->service_requests_count }}</td>
@@ -272,7 +337,7 @@
           </td>
         </tr>
         @empty
-        <tr><td colspan="8" class="panel-muted">No clients yet.</td></tr>
+        <tr><td colspan="9" class="panel-muted">No clients yet.</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -281,7 +346,7 @@
 </section>
 
 <section class="panel-card clients-table-shell">
-  <h2 class="panel-section-title">Recent Service Requests (Old Clients)</h2>
+  <h2 class="panel-section-title">Recent Service Requests</h2>
   <span class="section-kicker">Keep request status updates readable and aligned with the client operations table.</span>
   <div class="panel-table-wrap">
     <table class="panel-table">

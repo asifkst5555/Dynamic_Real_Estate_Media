@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Client;
 use App\Models\User;
+use App\Services\DemoAccountProvisioner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -13,13 +16,17 @@ use Throwable;
 
 class AuthOtpController extends Controller
 {
-    public function showLogin(): View
+    public function showLogin(DemoAccountProvisioner $demoAccountProvisioner): View
     {
+        $demoAccountProvisioner->ensure();
+
         return view('login');
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request, DemoAccountProvisioner $demoAccountProvisioner): RedirectResponse
     {
+        $demoAccountProvisioner->ensure();
+
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string'],
@@ -40,6 +47,16 @@ class AuthOtpController extends Controller
                         ->withInput($request->only('email'));
                 }
 
+                if ($this->hasBlockedPortalAccess($user)) {
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+
+                    return back()
+                        ->withErrors(['email' => 'Your client portal account has been blocked. Please contact support.'])
+                        ->withInput($request->only('email'));
+                }
+
                 $normalizedRole = strtolower(trim((string) $user->role));
                 $internalRoles = ['admin', 'owner', 'manager', 'photographer', 'editor'];
 
@@ -47,9 +64,13 @@ class AuthOtpController extends Controller
             }
 
             if (User::query()->doesntExist()) {
-                return redirect()
-                    ->route('signup')
-                    ->with('status', 'No user account exists yet. Create your first account to continue.');
+                $demoAccountProvisioner->ensure();
+
+                if (User::query()->doesntExist()) {
+                    return redirect()
+                        ->route('signup')
+                        ->with('status', 'No user account exists yet. Create your first account to continue.');
+                }
             }
         } catch (Throwable $exception) {
             report($exception);
@@ -73,6 +94,8 @@ class AuthOtpController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'company' => ['nullable', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30', 'unique:users,phone'],
             'password' => [
@@ -91,21 +114,34 @@ class AuthOtpController extends Controller
             }
         }
 
-        $isFirstAdmin = User::where('role', 'admin')->doesntExist();
+        $email = Str::lower(trim((string) $validated['email']));
+        $name = trim((string) $validated['name']);
 
-        User::create([
-            'name' => trim($validated['name']),
-            'email' => Str::lower(trim($validated['email'])),
-            'phone' => $phone,
-            'role' => $isFirstAdmin ? 'admin' : 'user',
-            'password' => $validated['password'],
-        ]);
+        DB::transaction(function () use ($validated, $phone, $email, $name): void {
+            $user = User::create([
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'role' => 'client',
+                'password' => $validated['password'],
+            ]);
+
+            Client::create([
+                'user_id' => $user->id,
+                'created_by' => null,
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'company' => blank($validated['company'] ?? null) ? null : trim((string) $validated['company']),
+                'address' => blank($validated['address'] ?? null) ? null : trim((string) $validated['address']),
+                'status' => 'pending',
+                'notes' => 'Client self-registered from the portal on ' . now()->format('Y-m-d H:i:s'),
+            ]);
+        });
 
         return redirect()
             ->route('login')
-            ->with('status', $isFirstAdmin
-                ? 'Admin account created successfully. Please sign in.'
-                : 'Account created successfully. Please sign in.');
+            ->with('status', 'Client account created successfully. You can sign in now, and admin can review your registration from the dashboard.');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -115,6 +151,28 @@ class AuthOtpController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home');
+    }
+
+    private function hasBlockedPortalAccess(User $user): bool
+    {
+        $client = $this->resolvePortalClient($user);
+
+        return $client !== null && strtolower(trim((string) $client->status)) === 'blocked';
+    }
+
+    private function resolvePortalClient(User $user): ?Client
+    {
+        return Client::query()
+            ->where(function ($query) use ($user): void {
+                $query->where('user_id', $user->id)
+                    ->orWhere('email', $user->email);
+
+                if (!blank($user->phone)) {
+                    $query->orWhere('phone', $user->phone);
+                }
+            })
+            ->latest('id')
+            ->first();
     }
 
     private function normalizePhone(string $phone): ?string

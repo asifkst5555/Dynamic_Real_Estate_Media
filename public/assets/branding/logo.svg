@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" role="img" aria-labelledby="logoTitle logoDesc">
+  <title id="logoTitle">Dynamic Real Estate Media</title>
+  <desc id="logoDesc">Generic white-label logo for the CRM product.</desc>
+  <rect width="420" height="120" rx="22" fill="#0f2748"/>
+  <rect x="18" y="18" width="84" height="84" rx="18" fill="#d6e4f5"/>
+  <path d="M42 76V44h18c13 0 22 6 22 16s-9 16-22 16H42Zm12-10h6c6 0 10-2 10-6s-4-6-10-6h-6v12Z" fill="#0f2748"/>
+  <text x="124" y="54" fill="#f8fbff" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700">Dynamic</text>
+  <text x="124" y="82" fill="#d6e4f5" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="500">Real Estate Media</text>
+</svg>

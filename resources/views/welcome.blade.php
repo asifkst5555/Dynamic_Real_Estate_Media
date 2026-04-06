@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Maccento | Real Estate Media</title>
+  <title>Dynamic Real Estate Media | Real Estate Media</title>
   <link rel="icon" type="image/x-icon" href="{{ asset('assets/media/favicon.ico') }}">
   <link rel="stylesheet" href="{{ asset('assets/css/site.css') }}?v={{ @filemtime(public_path('assets/css/site.css')) ?: time() }}">
 </head>
@@ -14,14 +14,14 @@
     $showServices = in_array($page, ['home', 'services'], true);
     $showPortfolio = in_array($page, ['home', 'portfolio'], true);
     $showPlan = in_array($page, ['home', 'plan'], true);
-    $companyEmail = (string) config('maccento_bot.company.email', 'info@maccento.ca');
-    $companyPhone = (string) config('maccento_bot.company.phone', '(514) 951-9141');
-    $companyPhoneHref = preg_replace('/[^0-9+]/', '', $companyPhone) ?: '+15149519141';
+    $companyEmail = (string) config('branding.company.email', 'hello@example.com');
+    $companyPhone = (string) config('branding.company.phone', '+1 000 000 0000');
+    $companyPhoneHref = preg_replace('/[^0-9+]/', '', $companyPhone) ?: '+10000000000';
   @endphp
   <header class="header">
     <div class="container nav">
-      <a href="{{ route('home') }}" aria-label="Maccento">
-        <img loading="eager" fetchpriority="high" decoding="async" class="logo" src="{{ asset('assets/media/logo-footer.png') }}" alt="Maccento logo">
+      <a href="{{ route('home') }}" aria-label="Dynamic Real Estate Media">
+        <img loading="eager" fetchpriority="high" decoding="async" class="logo" src="{{ asset(config('branding.assets.logo', 'assets/branding/Logo_w.webp')) }}" alt="Dynamic Real Estate Media logo">
       </a>
       <nav class="nav-links">
         <a href="{{ route('about') }}">ABOUT US</a>
@@ -82,7 +82,7 @@
             <a class="btn about-ghost-btn" href="{{ route('plan') }}">See our plans</a>
           </div>
         </div>
-        <div class="about-collage" aria-label="About Maccento gallery">
+        <div class="about-collage" aria-label="About Dynamic Real Estate Media gallery">
           <figure class="about-card card-a"><img loading="lazy" decoding="async" src="{{ asset('assets/media/portfolio/photos/photos1.webp') }}" alt="Team discussing listing assets"></figure>
           <figure class="about-card card-b"><img loading="lazy" decoding="async" src="{{ asset('assets/media/portfolio/photos/photos2.webp') }}" alt="Client strategy meeting"></figure>
           <figure class="about-card card-c"><img loading="lazy" decoding="async" src="{{ asset('assets/media/portfolio/photos/photos3.webp') }}" alt="Production workflow"></figure>
@@ -92,7 +92,7 @@
       </div>
     </section>
 
-    <section class="section why-maccento">
+    <section class="section why-brand">
       <div class="container why-stack">
         <div class="why-head">
           <h2 class="section-title">A Smarter Approach to Real Estate Media</h2>
@@ -147,7 +147,7 @@
       </video>
       <div class="container">
         <h1 class="home-hero-title">The Real Estate Media Partner For Brokers</h1>
-        <p class="hero-sub">On-site media across Greater Montreal. Remote editing for brokers anywhere.</p>
+        <p class="hero-sub">On-site media across your target market. Remote editing for brokers anywhere.</p>
         <div class="cta-row">
           <a class="btn btn-primary" href="{{ route('login') }}">Book Now</a>
           <a class="btn btn-ghost" href="{{ route('plan') }}">View Packages</a>
@@ -747,7 +747,7 @@
             <div class="creative-head">
               <span class="creative-kicker">Creative Studio</span>
               <h2 class="section-title">From Capture to Complete Digital Production</h2>
-              <p class="section-sub">Maccento goes beyond production by delivering post-production, social-ready content, and brand assets for photographers, videographers, real estate professionals, and architectural firms.</p>
+              <p class="section-sub">Dynamic Real Estate Media goes beyond production by delivering post-production, social-ready content, and brand assets for photographers, videographers, real estate professionals, and architectural firms.</p>
             </div>
 
             <div class="creative-grid">
@@ -901,7 +901,7 @@
       <div class="container contact-grid">
         <div class="contact-intro">
           <strong class="contact-title">Let's Create Something that Sets Your Listing Apart</strong>
-          <p class="contact-lead">From premium real estate media to strategic branding content and lead-focused visuals, Maccento Real Estate Media delivers refined, high-impact content designed to elevate your image and position your properties at their best.</p>
+          <p class="contact-lead">From premium real estate media to strategic branding content and lead-focused visuals, Dynamic Real Estate Media delivers refined, high-impact content designed to elevate your image and position your properties at their best.</p>
         </div>
         <form class="form" data-contact-form novalidate>
           <div class="form-grid">
@@ -925,8 +925,8 @@
               <input type="hidden" name="region">
               <button class="input custom-select-trigger" type="button" aria-expanded="false">Region</button>
               <ul class="custom-select-menu" role="listbox">
-                <li class="custom-select-option" data-value="Montreal">Montreal</li>
-                <li class="custom-select-option" data-value="Laval">Laval</li>
+                <li class="custom-select-option" data-value="Metro Area">Metro Area</li>
+                <li class="custom-select-option" data-value="North District">North District</li>
                 <li class="custom-select-option" data-value="South Shore">South Shore</li>
                 <li class="custom-select-option" data-value="North Shore">North Shore</li>
                 <li class="custom-select-option" data-value="Other">Other</li>
@@ -961,8 +961,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <img loading="lazy" decoding="async" class="footer-logo" src="{{ asset('assets/media/logo-footer.png') }}" alt="Maccento logo">
-      <p class="footer-desc">One-stop real estate content studio serving brokers across Montreal and beyond.</p>
+      <img loading="lazy" decoding="async" class="footer-logo" src="{{ asset(config('branding.assets.logo', 'assets/branding/Logo_w.webp')) }}" alt="Dynamic Real Estate Media logo">
+      <p class="footer-desc">One-stop real estate content studio serving brokers across Metro Area and beyond.</p>
       <div class="footer-social" aria-label="Social media">
         <a class="social-link" href="#" aria-label="Instagram">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M7 3.5h10A3.5 3.5 0 0 1 20.5 7v10A3.5 3.5 0 0 1 17 20.5H7A3.5 3.5 0 0 1 3.5 17V7A3.5 3.5 0 0 1 7 3.5z"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor"/></svg>
@@ -1001,7 +1001,7 @@
           <span class="contact-text">{{ $companyPhone }}</span>
         </a>
       </div>
-      <div class="footer-bottom">&copy; 2026 Maccento Real Estate Media</div>
+      <div class="footer-bottom">&copy; 2026 Dynamic Real Estate Media</div>
     </div>
   </footer>
 
@@ -1093,7 +1093,7 @@
             <div class="pbx-stack">
               <label class="pbx-field"><span>Full name</span><input type="text" name="contact_name" maxlength="120" placeholder="Your full name"></label>
               <label class="pbx-field"><span>Email</span><input type="email" name="contact_email" maxlength="255" placeholder="you@company.com"></label>
-              <label class="pbx-field"><span>Phone</span><input type="text" name="contact_phone" maxlength="30" placeholder="+1 514 000 0000"></label>
+              <label class="pbx-field"><span>Phone</span><input type="text" name="contact_phone" maxlength="30" placeholder="+1 000 000 0000"></label>
               <label class="pbx-field"><span>Message</span><textarea name="message" maxlength="1000" rows="3" placeholder="Any detail about timeline, location, or access..."></textarea></label>
             </div>
 
@@ -1141,7 +1141,7 @@
     <div id="site-chat-panel" class="site-chat-panel" data-chat-panel>
       <div class="site-chat-head">
         <div class="site-chat-head-main">
-          <h2 class="site-chat-title">Maccento AI Assistant</h2>
+          <h2 class="site-chat-title">Dynamic AI Assistant</h2>
           <p class="site-chat-sub">Ask about services, pricing ranges, and booking.</p>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
@@ -1177,8 +1177,8 @@
       const lightboxNext = document.querySelector('[data-portfolio-next]');
       const lightboxStageWrap = document.querySelector('[data-portfolio-stage-wrap]');
       const initChatWidget = () => {
-        if (window.__maccentoChatInit) return;
-        window.__maccentoChatInit = true;
+        if (window.__dynamicRemChatInit) return;
+        window.__dynamicRemChatInit = true;
 
         const chatToggle = document.querySelector('[data-chat-toggle]');
         const chatPanel = document.querySelector('[data-chat-panel]');
@@ -1189,7 +1189,12 @@
         const chatInput = document.querySelector('[data-chat-input]');
         if (!chatToggle || !chatPanel || !chatLog || !chatForm || !chatInput) return;
 
-        const storageKey = 'maccento_chat_conversation_id';
+        const chatSessionVersion = 'v2';
+        const storageKey = 'dynamic_rem_chat_' + chatSessionVersion + '_conversation_id';
+        const legacyStorageKey = 'dynamic_rem_chat_conversation_id';
+        const storageMetaKey = 'dynamic_rem_chat_' + chatSessionVersion + '_meta';
+        const visitorStorageKey = 'dynamic_rem_chat_visitor';
+        const sessionTtlMs = 1000 * 60 * 60 * 6;
         let conversationId = null;
         let loading = false;
         const chatText = {
@@ -1203,10 +1208,10 @@
             estimateEdit: 'Edit options before submit',
             builderNotReady: 'Package builder is not ready yet. Please try again in a moment.',
             assistantFallback: 'Thanks. Our team will contact you shortly.',
-            thinking: 'Maccento AI is thinking',
+            thinking: 'Dynamic Real Estate Media AI is thinking',
             unavailable: 'Assistant is temporarily unavailable. Please try again.',
             connectError: 'Could not connect to assistant right now.',
-            greeting: 'Hi, I am Maccento AI. Tell me your property type, location, and required service.',
+            greeting: 'Hi, I am Dynamic Real Estate Media AI. Tell me your property type, location, and required service.',
           },
           fr: {
             estimateTitle: 'Estimation forfait sur mesure',
@@ -1218,10 +1223,10 @@
             estimateEdit: 'Modifier les options avant soumission',
             builderNotReady: 'Le configurateur n est pas pret. Veuillez reessayer dans un instant.',
             assistantFallback: 'Merci. Notre equipe vous contactera bientot.',
-            thinking: 'Maccento AI analyse votre demande',
+            thinking: 'Dynamic Real Estate Media AI analyse votre demande',
             unavailable: 'Assistant temporairement indisponible. Veuillez reessayer.',
             connectError: 'Connexion a l assistant impossible pour le moment.',
-            greeting: 'Bonjour, je suis Maccento AI. Indiquez votre type de propriete, la localisation, et le service souhaite.',
+            greeting: 'Bonjour, je suis Dynamic Real Estate Media AI. Indiquez votre type de propriete, la localisation, et le service souhaite.',
           },
         };
         const getCurrentLanguage = () => {
@@ -1305,8 +1310,8 @@
           applyBtn.className = 'site-chat-estimate-btn';
           applyBtn.textContent = chatT('estimateUse');
           applyBtn.addEventListener('click', () => {
-            if (typeof window.maccentoOpenPackageBuilderFromChat === 'function') {
-              window.maccentoOpenPackageBuilderFromChat(draft || {}, preview || {});
+            if (typeof window.dynamicRemOpenPackageBuilderFromChat === 'function') {
+              window.dynamicRemOpenPackageBuilderFromChat(draft || {}, preview || {});
             } else {
               appendMessage('system', chatT('builderNotReady'));
             }
@@ -1318,8 +1323,8 @@
           editBtn.className = 'site-chat-estimate-link';
           editBtn.textContent = chatT('estimateEdit');
           editBtn.addEventListener('click', () => {
-            if (typeof window.maccentoOpenPackageBuilderFromChat === 'function') {
-              window.maccentoOpenPackageBuilderFromChat(draft || {}, preview || {}, { startStep: 2 });
+            if (typeof window.dynamicRemOpenPackageBuilderFromChat === 'function') {
+              window.dynamicRemOpenPackageBuilderFromChat(draft || {}, preview || {}, { startStep: 2 });
             } else {
               appendMessage('system', chatT('builderNotReady'));
             }
@@ -1356,9 +1361,42 @@
           if (submitButton) submitButton.disabled = state;
         };
 
+        const getVisitorId = () => {
+          const visitorId = localStorage.getItem(visitorStorageKey) || ('visitor-' + Date.now().toString(36));
+          localStorage.setItem(visitorStorageKey, visitorId);
+          return visitorId;
+        };
+
+        const clearStoredSession = () => {
+          localStorage.removeItem(storageKey);
+          localStorage.removeItem(storageMetaKey);
+          localStorage.removeItem(legacyStorageKey);
+          conversationId = null;
+        };
+
+        const saveStoredSessionMeta = () => {
+          localStorage.setItem(storageMetaKey, JSON.stringify({
+            version: chatSessionVersion,
+            startedAt: Date.now(),
+          }));
+        };
+
+        const hasFreshStoredSession = () => {
+          try {
+            const raw = localStorage.getItem(storageMetaKey);
+            if (!raw) return false;
+            const meta = JSON.parse(raw);
+            if (!meta || meta.version !== chatSessionVersion) return false;
+            const startedAt = Number(meta.startedAt || 0);
+            if (!startedAt) return false;
+            return (Date.now() - startedAt) < sessionTtlMs;
+          } catch (error) {
+            return false;
+          }
+        };
+
         const createSession = async () => {
-          const visitorId = localStorage.getItem('maccento_chat_visitor') || `visitor-${Date.now().toString(36)}`;
-          localStorage.setItem('maccento_chat_visitor', visitorId);
+          const visitorId = getVisitorId();
 
           const response = await fetch('/api/chat/session', {
             method: 'POST',
@@ -1374,13 +1412,16 @@
           const data = await response.json();
           conversationId = data.conversation_id;
           localStorage.setItem(storageKey, String(conversationId));
+          saveStoredSessionMeta();
         };
 
         const ensureSession = async () => {
           if (conversationId) return;
 
+          localStorage.removeItem(legacyStorageKey);
           const storedId = localStorage.getItem(storageKey);
-          if (!storedId) {
+          if (!storedId || !hasFreshStoredSession()) {
+            clearStoredSession();
             await createSession();
             return;
           }
@@ -1406,13 +1447,13 @@
             return;
           }
 
-          localStorage.removeItem(storageKey);
+          clearStoredSession();
           await createSession();
         };
 
         const resetSession = async () => {
-          const visitorId = localStorage.getItem('maccento_chat_visitor') || `visitor-${Date.now().toString(36)}`;
-          localStorage.setItem('maccento_chat_visitor', visitorId);
+          const visitorId = getVisitorId();
+          localStorage.setItem('dynamic_rem_chat_visitor', visitorId);
 
           const response = await fetch('/api/chat/reset', {
             method: 'POST',
@@ -1426,8 +1467,7 @@
           });
 
           if (!response.ok) {
-            localStorage.removeItem(storageKey);
-            conversationId = null;
+            clearStoredSession();
             await createSession();
             chatLog.innerHTML = '';
             appendMessage('bot', chatT('greeting'));
@@ -1436,7 +1476,8 @@
           const data = await response.json();
           conversationId = String(data.conversation_id || '');
           localStorage.setItem(storageKey, conversationId);
-          chatLog.innerHTML = '';
+          saveStoredSessionMeta();
+          chatLog.innerHTML = ''; 
           appendMessage('bot', chatT('greeting'));
         };
 
@@ -1915,7 +1956,7 @@
       // Stagger content inside each section for a more intentional reveal sequence.
       sectionRevealTargets.forEach((section) => {
         const stagedItems = section.querySelectorAll('.reveal-on-scroll');
-        const isFastSection = section.classList.contains('why-maccento') || section.classList.contains('offerings');
+        const isFastSection = section.classList.contains('why-brand') || section.classList.contains('offerings');
         const staggerStep = isFastSection ? 55 : 120;
         const staggerCap = isFastSection ? 260 : 540;
         stagedItems.forEach((el, index) => {
@@ -1981,7 +2022,7 @@
 
       // Light parallax for perk icons while scrolling
       const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const whySection = document.querySelector('.why-maccento');
+      const whySection = document.querySelector('.why-brand');
       const perkIcons = document.querySelectorAll('.why-list .why-icon');
       if (!prefersReducedMotion && whySection && perkIcons.length) {
         let ticking = false;
@@ -2229,7 +2270,7 @@
       });
 
       const frTranslations = {
-        'Maccento | Real Estate Media': 'Maccento | Media Immobilier',
+        'Dynamic Real Estate Media | Real Estate Media': 'Dynamic Real Estate Media | Media Immobilier',
         'Services': 'Services',
         'Our Services': 'Nos services',
         'ABOUT US': 'A PROPOS',
@@ -2249,13 +2290,13 @@
         'Get a demo': 'Demander une demo',
         'See our plans': 'Voir nos forfaits',
         'The Real Estate Media Partner For Brokers': 'Le partenaire media immobilier des courtiers',
-        'On-site media across Greater Montreal. Remote editing for brokers anywhere.': 'Media sur place dans tout le Grand Montreal. Montage a distance pour les courtiers partout.',
+        'On-site media across your target market. Remote editing for brokers anywhere.': 'Media sur place dans tout le Grand Metro Area. Montage a distance pour les courtiers partout.',
         'View packages': 'Voir les forfaits',
         'View Packages': 'Voir les forfaits',
         '24-48H Delivery': 'Livraison en 24-48 h',
         'Licensed Drone Pilots': 'Pilotes de drone certifies',
         'MLS-Ready Assets': 'Contenus prets pour le MLS',
-        'Why Maccento': 'Pourquoi Maccento',
+        'Why Dynamic Real Estate Media': 'Pourquoi Dynamic Real Estate Media',
         'Speed, consistency, and a premium look © without juggling multiple vendors.': 'Vitesse, constance et rendu premium, sans gerer plusieurs fournisseurs.',
         'A Smarter Approach to Real Estate Media': 'Une approche plus intelligente du media immobilier',
         'Elevated visuals. Seamless execution. Consistent results.': 'Des visuels eleves. Une execution fluide. Des resultats constants.',
@@ -2428,13 +2469,13 @@
         'Go to testimonial 4': 'Aller au temoignage 4',
         'Previous slide': 'Diapositive precedente',
         'Next slide': 'Diapositive suivante',
-        '"Maccento delivers consistent, fast media that helps our listings stand out."': '"Maccento livre un contenu rapide et constant qui fait ressortir nos inscriptions."',
+        '"Dynamic Real Estate Media delivers consistent, fast media that helps our listings stand out."': '"Dynamic Real Estate Media livre un contenu rapide et constant qui fait ressortir nos inscriptions."',
         '"Reliable turnaround and professional edits © great partner for our team."': '"Delais fiables et retouches professionnelles, excellent partenaire pour notre equipe."',
         '"Their video and drone work elevate our marketing assets."': '"Leur travail video et drone eleve la qualite de nos contenus marketing."',
         '"Easy booking and consistent quality across all jobs."': '"Reservation simple et qualite constante sur tous les mandats."',
         'Let\'s create something that sets your listing apart.': 'Creons quelque chose qui distingue votre inscription.',
         'Let\'s Create Something that Sets Your Listing Apart': 'Creons quelque chose qui distingue votre inscription',
-        'From premium real estate media to strategic branding content and lead-focused visuals, Maccento Real Estate Media delivers refined, high-impact content designed to elevate your image and position your properties at their best.': 'Des medias immobiliers haut de gamme au contenu de marque strategique et aux visuels axes sur les prospects, Maccento Real Estate Media livre un contenu raffine et percutant pour elever votre image et positionner vos proprietes a leur meilleur.',
+        'From premium real estate media to strategic branding content and lead-focused visuals, Dynamic Real Estate Media delivers refined, high-impact content designed to elevate your image and position your properties at their best.': 'Des medias immobiliers haut de gamme au contenu de marque strategique et aux visuels axes sur les prospects, Dynamic Real Estate Media livre un contenu raffine et percutant pour elever votre image et positionner vos proprietes a leur meilleur.',
         'Contact our sales team': 'Contacter notre equipe commerciale',
         'Request a quote': 'Demander un devis',
         'Please provide your information and share details about your needs.': 'Veuillez fournir vos informations et decrire vos besoins.',
@@ -2450,8 +2491,8 @@
         'Virtual staging': 'Amenagement virtuel',
         'Other services': 'Autres services',
         'Region': 'Region',
-        'Montreal': 'Montreal',
-        'Laval': 'Laval',
+        'Metro Area': 'Metro Area',
+        'North District': 'North District',
         'South Shore': 'Rive-Sud',
         'North Shore': 'Rive-Nord',
         'Other': 'Autre',
@@ -2466,13 +2507,13 @@
         'Fire in fireplace': 'Feu dans la cheminee',
         'Personal image blurring': 'Floutage des elements personnels',
         'Resized for social media and Centris': 'Redimensionne pour les reseaux sociaux et Centris',
-        'One-stop real estate content studio serving brokers across Montreal and beyond.': 'Studio de contenu immobilier tout-en-un au service des courtiers de Montreal et d ailleurs.',
+        'One-stop real estate content studio serving brokers across Metro Area and beyond.': 'Studio de contenu immobilier tout-en-un au service des courtiers de Metro Area et d ailleurs.',
         'Client': 'Client',
         'Client Login': 'Connexion client',
         'Client Portal': 'Portail client',
         'Terms': 'Conditions',
-        'Montreal, QC': 'Montreal, QC',
-        '© 2026 Maccento Real Estate Media': '© 2026 Maccento Media Immobilier',
+        'Your business address': 'Your business address',
+        '© 2026 Dynamic Real Estate Media': '© 2026 Dynamic Real Estate Media Media Immobilier',
         'Open menu': 'Ouvrir le menu',
         'Drag to compare before and after': 'Glissez pour comparer avant et apres',
         'Toggle service details': 'Afficher/masquer les details du service',
@@ -2975,10 +3016,10 @@
       };
 
       const visitorId = () => {
-        let id = localStorage.getItem('maccento_pbx_visitor');
+        let id = localStorage.getItem('dynamic_rem_pbx_visitor');
         if (!id) {
           id = 'pbx-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-          localStorage.setItem('maccento_pbx_visitor', id);
+          localStorage.setItem('dynamic_rem_pbx_visitor', id);
         }
         return id;
       };
@@ -3257,7 +3298,7 @@
         });
       });
 
-      window.maccentoOpenPackageBuilderFromChat = (draft = {}, preview = {}, options = {}) => {
+      window.dynamicRemOpenPackageBuilderFromChat = (draft = {}, preview = {}, options = {}) => {
         state.package_code = 'custom';
         state.listing_type = typeof draft.listing_type === 'string' ? draft.listing_type : (state.listing_type || 'other');
         state.services = Array.isArray(draft.services) ? draft.services.filter(Boolean) : [];
@@ -3393,3 +3434,16 @@
   </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+

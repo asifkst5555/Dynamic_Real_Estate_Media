@@ -85,7 +85,7 @@
               name="subject_prefix[{{ $setting['source'] }}]"
               maxlength="120"
               value="{{ old('subject_prefix.' . $setting['source'], $setting['subject_prefix']) }}"
-              placeholder="Maccento Team:"
+              placeholder="Dynamic Real Estate Media Team:"
             >
           </label>
         </div>
@@ -179,4 +179,5 @@
   </datalist>
 </section>
 @endsection
+
 

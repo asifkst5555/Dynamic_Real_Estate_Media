@@ -16,9 +16,11 @@ class ChatOrchestrator
     public function __construct(
         private readonly LeadExtractionService $leadExtractionService,
         private readonly AiProviderManager $aiProviderManager,
-        private readonly MaccentoKnowledgeService $knowledgeService,
+        private readonly BrandKnowledgeService $knowledgeService,
         private readonly PackageBuilderPricingService $pricingService,
         private readonly LeadAutoCaptureService $leadAutoCaptureService,
+        private readonly WebsiteAssistantDeterministicResponder $deterministicResponder,
+        private readonly WebSearchService $webSearchService,
     ) {
     }
 
@@ -39,11 +41,7 @@ class ChatOrchestrator
         $conversation->metadata = $metadata;
         $conversation->save();
 
-        $lead = $conversation->leadProfile()->first() ?: new LeadProfile([
-            'conversation_id' => $conversation->id,
-            'status' => 'new',
-            'score' => 0,
-        ]);
+        $lead = $conversation->leadProfile()->first() ?: $this->leadFromConversationDraft($conversation);
         $extracted = $this->leadExtractionService->extract($content);
         $this->mergeLeadData($lead, $extracted);
 
@@ -130,9 +128,14 @@ class ChatOrchestrator
             ];
         }
 
+        $informationalOnlyIntent = !$hasPackageIntent && $this->isInformationalOnlyIntent($content);
+
         $assistantMetadata = $missingFields === []
             ? ['type' => 'confirmation_request']
             : ['type' => 'follow_up', 'field' => $missingFields[0]];
+        if ($informationalOnlyIntent) {
+            $assistantMetadata = ['type' => 'informational'];
+        }
         if ($hasPackageIntent) {
             $assistantMetadata['journey'] = 'package_builder_assist';
             $assistantMetadata['package_draft'] = $packageDraft;
@@ -145,48 +148,62 @@ class ChatOrchestrator
             }
         }
 
-        $baseAssistantText = $hasPackageIntent
-            ? $this->buildPackageGuidance($packageDraft, $packageQuote, $lead, $missingFields, $assistantLanguage)
-            : ($missingFields === []
-                ? $this->buildSummaryRequest($lead, $assistantLanguage)
-                : $this->followUpQuestion($missingFields[0], $lead, $assistantLanguage));
+        $baseAssistantText = $informationalOnlyIntent
+            ? $this->buildWebsiteOverviewReply($assistantLanguage)
+            : ($hasPackageIntent
+                ? $this->buildPackageGuidance($packageDraft, $packageQuote, $lead, $missingFields, $assistantLanguage)
+                : ($missingFields === []
+                    ? $this->buildSummaryRequest($lead, $assistantLanguage)
+                    : $this->followUpQuestion($missingFields[0], $lead, $assistantLanguage)));
 
+        $deterministicAnswer = $this->deterministicResponder->answer($content, $assistantLanguage);
         $provider = $this->aiProviderManager->provider();
+        $webSearchContext = $this->webSearchService->buildContext($content);
         $durationMs = 0;
         $usage = null;
         $assistantResponseText = $baseAssistantText;
 
-        try {
-            $aiStart = microtime(true);
-            $usage = $provider->chat($this->buildAssistantPrompt(
-                $conversation,
-                $content,
-                $lead,
-                $missingFields,
-                $baseAssistantText,
-                $packageDraft,
-                $packageQuote,
-                $assistantLanguage,
-            ));
-            $durationMs = (int) ((microtime(true) - $aiStart) * 1000);
-            $assistantResponseText = trim((string) ($usage['content'] ?? $baseAssistantText));
+        if ($deterministicAnswer !== null && $webSearchContext === null && !$hasPackageIntent) {
+            $assistantResponseText = $deterministicAnswer;
+            $assistantMetadata['type'] = 'informational';
+        } else {
+            try {
+                $aiStart = microtime(true);
+                $usage = $provider->chat($this->buildAssistantPrompt(
+                    $conversation,
+                    $content,
+                    $lead,
+                    $missingFields,
+                    $baseAssistantText,
+                    $packageDraft,
+                    $packageQuote,
+                    $assistantLanguage,
+                    $webSearchContext,
+                    $deterministicAnswer,
+                ));
+                $durationMs = (int) ((microtime(true) - $aiStart) * 1000);
+                $assistantResponseText = trim((string) ($usage['content'] ?? $baseAssistantText));
 
-            AiUsageLog::create([
-                'conversation_id' => $conversation->id,
-                'provider' => $provider->name(),
-                'model' => $usage['model'],
-                'tokens_in' => $usage['tokens_in'],
-                'tokens_out' => $usage['tokens_out'],
-                'estimated_cost' => 0,
-                'duration_ms' => max($durationMs, (int) ($usage['duration_ms'] ?? 0)),
-            ]);
-        } catch (\Throwable $e) {
-            $assistantResponseText = $baseAssistantText;
+                AiUsageLog::create([
+                    'conversation_id' => $conversation->id,
+                    'provider' => $provider->name(),
+                    'model' => $usage['model'],
+                    'tokens_in' => $usage['tokens_in'],
+                    'tokens_out' => $usage['tokens_out'],
+                    'estimated_cost' => 0,
+                    'duration_ms' => max($durationMs, (int) ($usage['duration_ms'] ?? 0)),
+                ]);
+            } catch (\Throwable $e) {
+                $assistantResponseText = $deterministicAnswer ?? $baseAssistantText;
+                if ($deterministicAnswer !== null) {
+                    $assistantMetadata['type'] = 'informational';
+                }
+            }
         }
 
         // Enforce strict one-question flow while required fields are still missing.
         // This prevents LLM responses that ask multiple questions in a single message.
-        if ($missingFields !== []) {
+        if ($missingFields !== [] && !$this->shouldAllowInformationalResponse($content, $webSearchContext)) {
             $assistantResponseText = $baseAssistantText;
         }
 
@@ -204,12 +221,59 @@ class ChatOrchestrator
             $lead->save();
         }
 
+        $this->storeLeadDraft($conversation, $lead);
+
         return [
             'assistant_message' => $assistantMessage,
             'lead' => $lead->exists ? $lead->fresh() : $lead,
             'completed' => false,
             'missing_fields' => $missingFields,
         ];
+    }
+
+    private function leadFromConversationDraft(Conversation $conversation): LeadProfile
+    {
+        $draft = data_get($conversation->metadata, 'lead_draft');
+        $lead = new LeadProfile([
+            'conversation_id' => $conversation->id,
+            'status' => 'new',
+            'score' => 0,
+        ]);
+
+        if (!is_array($draft)) {
+            return $lead;
+        }
+
+        foreach (['name', 'email', 'phone', 'service_type', 'property_type', 'location', 'budget_min', 'budget_max', 'timeline', 'decision_maker', 'preferred_contact', 'notes', 'score', 'status'] as $field) {
+            if (array_key_exists($field, $draft) && $draft[$field] !== null && $draft[$field] !== '') {
+                $lead->{$field} = $draft[$field];
+            }
+        }
+
+        return $lead;
+    }
+
+    private function storeLeadDraft(Conversation $conversation, LeadProfile $lead): void
+    {
+        $metadata = is_array($conversation->metadata) ? $conversation->metadata : [];
+        $metadata['lead_draft'] = [
+            'name' => $lead->name,
+            'email' => $lead->email,
+            'phone' => $lead->phone,
+            'service_type' => $lead->service_type,
+            'property_type' => $lead->property_type,
+            'location' => $lead->location,
+            'budget_min' => $lead->budget_min,
+            'budget_max' => $lead->budget_max,
+            'timeline' => $lead->timeline,
+            'decision_maker' => $lead->decision_maker,
+            'preferred_contact' => $lead->preferred_contact,
+            'notes' => $lead->notes,
+            'score' => $lead->score,
+            'status' => $lead->status,
+        ];
+        $conversation->metadata = $metadata;
+        $conversation->save();
     }
 
     private function mergeLeadData(LeadProfile $lead, array $extracted): void
@@ -608,6 +672,69 @@ class ChatOrchestrator
         return 'en';
     }
 
+    private function isInformationalOnlyIntent(string $content): bool
+    {
+        $lower = mb_strtolower(trim($content));
+        if ($lower === '') {
+            return false;
+        }
+
+        foreach (['no need service', 'no need services', 'not looking for service', 'just want to know', 'want to know about this website', 'tell me about this website', 'about this website', 'about your company', 'about your business'] as $phrase) {
+            if (str_contains($lower, $phrase)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function buildWebsiteOverviewReply(string $language = 'en'): string
+    {
+        $company = (string) config('branding.name', config('app.name', 'Dynamic Real Estate Media'));
+        $positioning = (string) config('branding.positioning', 'Professional real estate media production for modern property marketing teams.');
+        $serviceArea = (string) config('branding.service_area', 'your target market');
+        $services = config('branding.services', []);
+        $serviceList = is_array($services) ? implode(', ', array_slice($services, 0, 5)) : 'photography, video, drone, virtual staging, and floor plans';
+
+        if ($language === 'fr') {
+            return sprintf(
+                "%s est une plateforme de medias immobiliers et de gestion client pour aider les equipes a gerer les demandes, devis, projets, livraison et communication au meme endroit. Nous couvrons notamment %s et nous proposons des services comme %s.\n\nSi vous voulez, je peux aussi vous presenter rapidement les principales sections du site ou expliquer le fonctionnement des reservations.",
+                $company,
+                $serviceArea,
+                $serviceList,
+            );
+        }
+
+        return sprintf(
+            "%s is a real estate media and client-management platform built to help property teams handle inquiries, quotes, projects, delivery, and communication in one place. We serve %s and offer services such as %s.\n\nIf you want, I can also give you a quick overview of the main website sections or explain how booking works.",
+            $company,
+            $serviceArea,
+            $serviceList,
+        );
+    }
+    private function shouldAllowInformationalResponse(string $content, ?string $webSearchContext = null): bool
+    {
+        if ($webSearchContext !== null && trim($webSearchContext) !== '') {
+            return true;
+        }
+
+        $lower = mb_strtolower(trim($content));
+        if ($lower === '') {
+            return false;
+        }
+
+        if (str_contains($lower, '?')) {
+            return true;
+        }
+
+        foreach (['price', 'pricing', 'cost', 'service', 'services', 'package', 'website', 'site', 'company', 'business', 'about', 'portfolio', 'who are you', 'tell me about', 'know about', 'learn about', 'no need service', 'not looking for service', 'how', 'what', 'when', 'where', 'latest', 'current', 'today', 'market', 'trend', 'news'] as $keyword) {
+            if (str_contains($lower, $keyword)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
     /**
      * @return array<int, array<string, string>>
      */
@@ -620,6 +747,8 @@ class ChatOrchestrator
         array $packageDraft = [],
         ?array $packageQuote = null,
         string $assistantLanguage = 'en',
+        ?string $webSearchContext = null,
+        ?string $deterministicAnswer = null,
     ): array {
         $recent = $conversation->messages()
             ->latest('id')
@@ -649,7 +778,7 @@ class ChatOrchestrator
         ];
 
         $systemPrompt = implode("\n\n", [
-            'You are Maccento AI assistant for website visitors.',
+            'You are the configured website AI assistant for this real estate media business.',
             'You must answer website and service questions accurately using the knowledge context.',
             'You must also capture lead details naturally for booking.',
             'Do not ask for data that is already captured in lead state.',
@@ -660,9 +789,11 @@ class ChatOrchestrator
             'Use consultative sales style: clarify need, recommend best-fit package, optionally suggest one upgrade.',
             'Handle objections empathetically (price, speed, uncertainty, existing provider) using scripts in knowledge context.',
             'Never be pushy. Keep upsell to one primary and one optional recommendation maximum.',
-            'If the user asks about Maccento services, packages, booking, delivery, location coverage, or recommendations, answer directly before collecting more lead details.',
+            'If the user asks about configured services, packages, booking, delivery, service-area coverage, or recommendations, answer directly before collecting more lead details.',
+            'If web search context is provided, use it for current external information and mention source domains naturally in the answer.',
             'If exact pricing is not explicitly available in knowledge or pricing context, do not invent it. Explain what the estimate depends on.',
             'If user asks general chat unrelated to website, answer briefly then guide back to website service support.',
+            'If a deterministic answer candidate is provided and it correctly answers the question, use it or improve it instead of refusing.',
             'When user asks to build a package, guide step-by-step: listing type -> services -> quantities/options -> add-ons -> estimate -> confirmation.',
             'For package help, use pricing logic context and summarize chosen options clearly.',
             'When all required fields are present, return a clear confirmation summary and ask user to reply "yes" to submit.',
@@ -681,6 +812,8 @@ class ChatOrchestrator
             'Missing required fields: ' . json_encode(array_values($missingFields)),
             'Package draft state: ' . json_encode($packageDraft),
             'Package quote preview: ' . json_encode($packageQuote),
+            'Web search context: ' . ($webSearchContext ?? 'none'),
+            'Deterministic answer candidate: ' . ($deterministicAnswer ?? 'none'),
             'Recent conversation:',
             implode("\n", $historyLines),
             'Fallback response if needed: ' . $fallbackAssistantText,
@@ -693,3 +826,13 @@ class ChatOrchestrator
         ];
     }
 }
+
+
+
+
+
+
+
+
+
+

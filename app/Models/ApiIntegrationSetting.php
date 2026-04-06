@@ -57,6 +57,11 @@ class ApiIntegrationSetting extends Model
         'gemini_api_key',
         'gemini_base_url',
         'gemini_model',
+        'web_search_enabled',
+        'web_search_provider',
+        'web_search_api_key',
+        'web_search_base_url',
+        'web_search_max_results',
     ];
 
     protected $casts = [
@@ -68,5 +73,7 @@ class ApiIntegrationSetting extends Model
         'inbound_mail_delete_after_process' => 'boolean',
         's3_path_style' => 'boolean',
         'outbound_webhook_enabled' => 'boolean',
+        'web_search_enabled' => 'boolean',
+        'web_search_max_results' => 'integer',
     ];
 }

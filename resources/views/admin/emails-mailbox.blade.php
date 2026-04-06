@@ -248,117 +248,155 @@
         </div>
       </div>
 
-      <section class="crm-compose-ai-panel panel-stack" aria-label="AI assistant tools">
-        <div class="crm-compose-section-head">
-          <h3>AI Assistant</h3>
-          <p>Describe your intent and let AI draft a structured first version.</p>
-        </div>
-        <div class="crm-compose-ai-row" style="align-items:flex-end;">
-        <label>
-          <span>AI Template</span>
-          <select id="aiTemplate" class="panel-select" aria-label="AI template">
-            <option value="custom" @selected((string) ($compose['ai_template'] ?? 'custom') === 'custom')>Custom</option>
-            <option value="cold_followup" @selected((string) ($compose['ai_template'] ?? 'custom') === 'cold_followup')>Cold Follow-up</option>
-            <option value="quote_reminder" @selected((string) ($compose['ai_template'] ?? 'custom') === 'quote_reminder')>Quote Reminder</option>
-            <option value="no_response_nudge" @selected((string) ($compose['ai_template'] ?? 'custom') === 'no_response_nudge')>No-response Nudge</option>
-          </select>
-        </label>
-        <label style="flex:2;">
-          <span>AI Goal / Instruction</span>
-          <input id="aiGoal" class="panel-input" type="text" value="{{ (string) ($compose['ai_goal'] ?? '') }}" placeholder="Example: Follow up warmly and propose two meeting time slots this week">
-        </label>
-        <label>
-          <span>Tone</span>
-          <select id="aiTone" class="panel-select">
-            <option value="professional">Professional</option>
-            <option value="friendly">Friendly</option>
-            <option value="urgent">Urgent</option>
-            <option value="consultative">Consultative</option>
-          </select>
-        </label>
-        <button id="aiWriteBtn" class="panel-btn panel-btn-primary crm-btn-icon crm-ai-write-btn" type="button" aria-label="Generate email with AI">
-          <span class="crm-ui-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l1.8 3.8L16 7l-3.1 3 0.7 4.2L10 12.2l-3.6 2 0.7-4.2L4 7l4.2-1.2L10 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
-          <span id="aiWriteBtnLabel">Generate with AI</span>
-        </button>
-      </div>
-      </section>
-
-      <form id="composeForm" method="post" action="{{ route('admin.emails.send') }}" enctype="multipart/form-data" class="panel-stack crm-compose-form" data-app-confirm="1" data-confirm-message="Send this email now?">
-        @csrf
-        <input type="hidden" name="mode" value="custom">
-        <input id="composeDraftId" type="hidden" name="draft_id" value="{{ $compose['draft_id'] }}">
-
-        <div class="crm-compose-section-head">
-          <h3>Recipients</h3>
-          <p>Set your recipient and optional response routing fields.</p>
-        </div>
-        <div class="crm-compose-grid-2">
-          <label>
-            <span>To <small class="panel-muted">(required)</small></span>
-            <input id="composeTo" class="panel-input" type="email" name="recipient_email" value="{{ $compose['recipient_email'] }}" placeholder="lead@example.com" required>
-          </label>
-          <label>
-            <span>Reply-to Address</span>
-            <input class="panel-input" type="email" name="reply_to" value="{{ $compose['reply_to'] }}" placeholder="crm@reply.maccento.ca" readonly>
-            <small class="panel-muted">Replies are routed automatically into CRM inbox.</small>
-          </label>
-          <label>
-            <span>CC <small class="panel-muted">(optional)</small></span>
-            <input class="panel-input" type="text" name="cc" value="{{ $compose['cc'] }}" placeholder="team@maccento.ca">
-          </label>
-          <label>
-            <span>BCC <small class="panel-muted">(optional)</small></span>
-            <input class="panel-input" type="text" name="bcc" value="{{ $compose['bcc'] }}" placeholder="archive@maccento.ca">
-          </label>
-        </div>
-
-        <div class="crm-compose-section-head">
-          <h3>Message Setup</h3>
-          <p>Choose project context, confirm subject line, then write your message.</p>
-        </div>
-        <div class="crm-compose-grid-2">
-          <label>
-            <span>Thread Project</span>
-            <select id="composeProject" class="panel-select" name="client_project_id">
-              <option value="">Auto-detect from recipient (if exactly one)</option>
-              @foreach($projectOptions as $projectOption)
-              <option value="{{ $projectOption['id'] }}" @selected((string) $compose['client_project_id'] === (string) $projectOption['id'])>{{ $projectOption['label'] }}</option>
-              @endforeach
-            </select>
-            <small class="panel-muted">Used for thread linking and automatic subject tag insertion.</small>
-          </label>
-
-          <label>
-            <span>Subject</span>
-            <input id="composeSubject" class="panel-input" type="text" name="subject" value="{{ $compose['subject'] }}" maxlength="180" placeholder="Example: Next Steps for Your Project" required>
-            <small class="panel-muted">Final outgoing subject: <strong id="composeSubjectPreview">-</strong></small>
-          </label>
-        </div>
-
-        <label>
-          <span>Message</span>
-          <small class="panel-muted">Write your final message body here before sending.</small>
-          <textarea id="composeMessage" class="panel-textarea" name="message" rows="10" required>{{ $compose['message'] }}</textarea>
-        </label>
-
-        <label class="crm-compose-attachments">
-          <span>Attachments <small class="panel-muted">(optional)</small></span>
-          <input id="composeAttachments" class="panel-input crm-compose-file-input" type="file" name="attachments[]" multiple>
-          <small class="panel-muted">Attach up to 5 files, 10 MB each. Attachments are included when sending and are not stored in drafts.</small>
-          <div id="composeAttachmentList" class="crm-compose-attachment-list" aria-live="polite"></div>
-        </label>
-
-        <div class="panel-form-row" style="justify-content:space-between; align-items:center;">
-          <div class="crm-compose-actions">
-            <button id="manualSaveDraftBtn" class="panel-btn crm-btn-icon" formaction="{{ route('admin.emails.drafts.save') }}" formmethod="post" type="submit" data-confirm-skip="1"><span class="crm-ui-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h10l2 2v10H4V4zm2 0v4h8V5.2L12.8 4H6zm1 9h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Save Draft</button>
-            <button class="panel-btn panel-btn-primary crm-btn-icon" type="submit"><span class="crm-ui-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10l13-6-3.4 12-3.1-4.1L6 14l-3-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Send Email</button>
-            @if((int) ($compose['draft_id'] ?? 0) > 0)
-            <button class="panel-btn panel-btn-danger panel-btn-icon crm-btn-icon" type="submit" form="draftDeleteForm" title="Delete draft" aria-label="Delete draft"><span class="crm-ui-icon"><x-panel-icon name="trash" /></span></button>
-            @endif
+      <div id="composeAiOverlay" class="crm-compose-ai-overlay" hidden aria-live="polite" aria-atomic="true">
+        <div class="crm-compose-ai-overlay__card">
+          <div class="crm-compose-ai-overlay__spinner" aria-hidden="true"></div>
+          <div class="crm-compose-ai-overlay__copy">
+            <strong id="composeAiOverlayTitle">Writing your email</strong>
+            <p id="composeAiOverlayMessage">AI is generating a clearer subject and message draft. Please wait a moment.</p>
           </div>
-          <span id="autosaveStatus" class="panel-muted">Lead ID: {{ $compose['lead_id'] !== '' ? $compose['lead_id'] : 'n/a' }}</span>
+          <div id="composeAiOverlayHint" class="crm-compose-ai-overlay__hint">Your form is temporarily locked while the draft is created.</div>
         </div>
-      </form>
+      </div>
+
+      <div class="crm-compose-workspace">
+        <section class="crm-compose-main panel-stack" aria-label="Compose message editor">
+          <form id="composeForm" method="post" action="{{ route('admin.emails.send') }}" enctype="multipart/form-data" class="panel-stack crm-compose-form" data-app-confirm="1" data-confirm-message="Send this email now?">
+            @csrf
+            <input type="hidden" name="mode" value="custom">
+            <input id="composeDraftId" type="hidden" name="draft_id" value="{{ $compose['draft_id'] }}">
+
+            <section class="crm-compose-section">
+              <div class="crm-compose-section-head">
+                <h3>Recipients</h3>
+                <p>Set your recipient and optional response routing fields.</p>
+              </div>
+              <div class="crm-compose-grid-2">
+                <label>
+                  <span>To <small class="panel-muted">(required)</small></span>
+                  <input id="composeTo" class="panel-input" type="email" name="recipient_email" value="{{ $compose['recipient_email'] }}" placeholder="lead@example.com" required>
+                </label>
+                <label>
+                  <span>Reply-to Address</span>
+                  <input class="panel-input" type="email" name="reply_to" value="{{ $compose['reply_to'] }}" placeholder="crm@example.com" readonly>
+                </label>
+                <label>
+                  <span>CC <small class="panel-muted">(optional)</small></span>
+                  <input class="panel-input" type="text" name="cc" value="{{ $compose['cc'] }}" placeholder="team@example.com">
+                </label>
+                <label>
+                  <span>BCC <small class="panel-muted">(optional)</small></span>
+                  <input class="panel-input" type="text" name="bcc" value="{{ $compose['bcc'] }}" placeholder="archive@example.com">
+                </label>
+              </div>
+            </section>
+
+            <section class="crm-compose-section">
+              <div class="crm-compose-section-head">
+                <h3>Message Setup</h3>
+              </div>
+              <label>
+                <span>Subject</span>
+                <input id="composeSubject" class="panel-input" type="text" name="subject" value="{{ $compose['subject'] }}" maxlength="180" placeholder="Example: Next Steps for Your Project" required>
+                <small class="panel-muted">Final outgoing subject: <strong id="composeSubjectPreview">-</strong></small>
+              </label>
+
+              <label>
+                <span>Message</span>
+                <small class="panel-muted">Write your final message body here before sending.</small>
+                <textarea id="composeMessage" class="panel-textarea" name="message" rows="12" required>{{ $compose['message'] }}</textarea>
+              </label>
+
+              <label class="crm-compose-attachments">
+                <span>Attachments <small class="panel-muted">(optional)</small></span>
+                <input id="composeAttachments" class="panel-input crm-compose-file-input" type="file" name="attachments[]" multiple>
+                <small class="panel-muted">Attach up to 5 files, 10 MB each. Attachments are included when sending and are not stored in drafts.</small>
+                <div id="composeAttachmentList" class="crm-compose-attachment-list" aria-live="polite"></div>
+              </label>
+            </section>
+
+            <div class="panel-form-row crm-compose-footer" style="justify-content:space-between; align-items:center;">
+              <div class="crm-compose-actions">
+                <button id="manualSaveDraftBtn" class="panel-btn crm-btn-icon" formaction="{{ route('admin.emails.drafts.save') }}" formmethod="post" type="submit" data-confirm-skip="1"><span class="crm-ui-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h10l2 2v10H4V4zm2 0v4h8V5.2L12.8 4H6zm1 9h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Save Draft</button>
+                <button class="panel-btn panel-btn-primary crm-btn-icon" type="submit"><span class="crm-ui-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10l13-6-3.4 12-3.1-4.1L6 14l-3-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Send Email</button>
+                @if((int) ($compose['draft_id'] ?? 0) > 0)
+                <button class="panel-btn panel-btn-danger panel-btn-icon crm-btn-icon" type="submit" form="draftDeleteForm" title="Delete draft" aria-label="Delete draft"><span class="crm-ui-icon"><x-panel-icon name="trash" /></span></button>
+                @endif
+              </div>
+              <span id="autosaveStatus" class="panel-muted">Lead ID: {{ $compose['lead_id'] !== '' ? $compose['lead_id'] : 'n/a' }}</span>
+            </div>
+          </form>
+        </section>
+
+        <aside class="crm-compose-rail panel-stack" aria-label="AI assistant and writing guidance">
+          <section class="crm-compose-rail-card panel-stack">
+            <div class="crm-compose-section-head">
+              <h3>Compose Snapshot</h3>
+              <p>Live overview of the message you are building.</p>
+            </div>
+            <dl class="crm-compose-snapshot">
+              <div>
+                <dt>To</dt>
+                <dd id="composeSnapshotTo">-</dd>
+              </div>
+              <div>
+                <dt>Subject</dt>
+                <dd id="composeSnapshotSubject">-</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="crm-compose-ai-panel panel-stack" aria-label="AI assistant tools">
+            <div class="crm-compose-section-head">
+              <h3>AI Assistant</h3>
+              <p>Describe your intent and let AI draft a structured first version.</p>
+            </div>
+            <div class="crm-compose-ai-stack">
+              <label>
+                <span>AI Template</span>
+                <select id="aiTemplate" class="panel-select" aria-label="AI template">
+                  <option value="custom" @selected((string) ($compose['ai_template'] ?? 'custom') === 'custom')>Custom</option>
+                  <option value="cold_followup" @selected((string) ($compose['ai_template'] ?? 'custom') === 'cold_followup')>Cold Follow-up</option>
+                  <option value="quote_reminder" @selected((string) ($compose['ai_template'] ?? 'custom') === 'quote_reminder')>Quote Reminder</option>
+                  <option value="no_response_nudge" @selected((string) ($compose['ai_template'] ?? 'custom') === 'no_response_nudge')>No-response Nudge</option>
+                </select>
+              </label>
+              <label>
+                <span>AI Goal / Instruction</span>
+                <input id="aiGoal" class="panel-input" type="text" value="{{ (string) ($compose['ai_goal'] ?? '') }}" placeholder="Example: Follow up warmly and propose two meeting time slots this week">
+              </label>
+              <label>
+                <span>Tone</span>
+                <select id="aiTone" class="panel-select">
+                  <option value="professional">Professional</option>
+                  <option value="friendly">Friendly</option>
+                  <option value="urgent">Urgent</option>
+                  <option value="consultative">Consultative</option>
+                </select>
+              </label>
+              <button id="aiWriteBtn" class="panel-btn panel-btn-primary crm-btn-icon crm-ai-write-btn" type="button" aria-label="Generate email with AI">
+                <span class="crm-ui-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l1.8 3.8L16 7l-3.1 3 0.7 4.2L10 12.2l-3.6 2 0.7-4.2L4 7l4.2-1.2L10 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+                <span id="aiWriteBtnLabel">Generate with AI</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="crm-compose-rail-card panel-card panel-stack">
+            <div class="crm-compose-section-head">
+              <h3>Writing Guide</h3>
+              <p>Keep the message clean and deliberate.</p>
+            </div>
+            <ul class="crm-compose-guide-list">
+              <li>Lead with the request or update in the first sentence.</li>
+              <li>Use one clear call to action only.</li>
+              <li>Keep the subject short and specific.</li>
+              <li>Attach files only when they add value.</li>
+              <li>Keep the tone confident and professional.</li>
+              <li>End with a simple next step or reply prompt.</li>
+            </ul>
+          </section>
+        </aside>
+      </div>
       @if((int) ($compose['draft_id'] ?? 0) > 0)
       <form id="draftDeleteForm" method="post" action="{{ route('admin.emails.drafts.delete', ['draft' => (int) $compose['draft_id']]) }}" data-app-confirm="1" data-confirm-message="Delete this draft?">
         @csrf
@@ -394,10 +432,16 @@
   const composeDraftId = document.getElementById('composeDraftId');
   const composeAttachments = document.getElementById('composeAttachments');
   const composeAttachmentList = document.getElementById('composeAttachmentList');
+  const composeSnapshotTo = document.getElementById('composeSnapshotTo');
+  const composeSnapshotSubject = document.getElementById('composeSnapshotSubject');
   const manualSaveDraftBtn = document.getElementById('manualSaveDraftBtn');
   const sendEmailBtn = composeForm ? composeForm.querySelector('button.panel-btn.panel-btn-primary[type="submit"]') : null;
   const aiWriteBtn = document.getElementById('aiWriteBtn');
   const aiWriteBtnLabel = document.getElementById('aiWriteBtnLabel');
+  const composeAiOverlay = document.getElementById('composeAiOverlay');
+  const composeAiOverlayTitle = document.getElementById('composeAiOverlayTitle');
+  const composeAiOverlayMessage = document.getElementById('composeAiOverlayMessage');
+  const composeAiOverlayHint = document.getElementById('composeAiOverlayHint');
   const aiTemplate = document.getElementById('aiTemplate');
   const aiGoal = document.getElementById('aiGoal');
   const aiTone = document.getElementById('aiTone');
@@ -418,6 +462,7 @@
   const confirmCloseBtns = Array.from(document.querySelectorAll('[data-confirm-close]'));
   const confirmForms = Array.from(document.querySelectorAll('form[data-app-confirm="1"]'));
   let pendingConfirmForm = null;
+  let aiProcessingTimer = null;
 
   const aiGoalDefaults = {
     cold_followup: 'Send a short warm follow-up and ask for a 10-minute call this week.',
@@ -462,6 +507,13 @@
   const updatePreview = () => {
     const finalSubject = appendTag(composeSubject?.value || '', resolveProjectId());
     composeSubjectPreview.textContent = finalSubject === '' ? '-' : finalSubject;
+
+    if (composeSnapshotTo) {
+      composeSnapshotTo.textContent = String(composeTo?.value || '').trim() || '-';
+    }
+    if (composeSnapshotSubject) {
+      composeSnapshotSubject.textContent = finalSubject === '' ? '-' : finalSubject;
+    }
   };
 
   composeTo?.addEventListener('input', updatePreview);
@@ -853,13 +905,50 @@
   updateDirtyBadge(false);
   renderAttachmentList();
 
+  const setAiProcessing = (isProcessing, title, message, hint) => {
+    if (aiProcessingTimer) {
+      clearTimeout(aiProcessingTimer);
+      aiProcessingTimer = null;
+    }
+
+    composeCard?.classList.toggle('is-ai-processing', isProcessing);
+    composeModal?.setAttribute('aria-busy', isProcessing ? 'true' : 'false');
+
+    if (composeAiOverlay) {
+      composeAiOverlay.hidden = !isProcessing;
+    }
+    if (composeAiOverlayTitle) {
+      composeAiOverlayTitle.textContent = title || 'Writing your email';
+    }
+    if (composeAiOverlayMessage) {
+      composeAiOverlayMessage.textContent = message || 'AI is generating a clearer subject and message draft. Please wait a moment.';
+    }
+    if (composeAiOverlayHint) {
+      composeAiOverlayHint.textContent = hint || 'Your form is temporarily locked while the draft is created.';
+    }
+
+    const formControls = Array.from(composeForm?.querySelectorAll('input, select, textarea, button') || []);
+    formControls.forEach((control) => {
+      control.disabled = isProcessing;
+    });
+
+    if (aiWriteBtn) {
+      aiWriteBtn.disabled = isProcessing;
+    }
+  };
+
   setInterval(autosaveDraft, 20000);
 
   aiWriteBtn?.addEventListener('click', async () => {
     const selectedTemplate = String(aiTemplate?.value || 'custom');
     const goal = String(aiGoal?.value || '').trim() || String(aiGoalDefaults[selectedTemplate] || '');
 
-    aiWriteBtn.disabled = true;
+    setAiProcessing(
+      true,
+      'Writing your email',
+      'AI is generating a clearer subject and message draft. Please wait a moment.',
+      'You can review and edit the result as soon as it appears.'
+    );
     if (aiWriteBtnLabel) {
       aiWriteBtnLabel.textContent = 'Generating...';
     }
@@ -876,7 +965,9 @@
           goal,
           tone: aiTone?.value || 'professional',
           template: selectedTemplate,
+          recipient_email: String(composeTo?.value || '').trim(),
           recipient_name: '{{ addslashes((string) $compose['recipient_name']) }}',
+          subject: String(composeSubject?.value || '').trim(),
           context: String(composeMessage?.value || '').trim(),
         })
       });
@@ -893,10 +984,27 @@
         composeMessage.value = data.message;
       }
       updatePreview();
+
+      setAiProcessing(
+        true,
+        'Draft ready',
+        'The AI draft has been inserted into the subject and message fields.',
+        'Review the text, then send or refine it as needed.'
+      );
+      aiProcessingTimer = setTimeout(() => {
+        setAiProcessing(false);
+      }, 900);
     } catch (error) {
-      alert('AI writing is temporarily unavailable. Please try again.');
+      setAiProcessing(
+        true,
+        'AI draft failed',
+        'The assistant could not generate a draft right now.',
+        'Check your AI settings, then try again.'
+      );
+      aiProcessingTimer = setTimeout(() => {
+        setAiProcessing(false);
+      }, 1600);
     } finally {
-      aiWriteBtn.disabled = false;
       if (aiWriteBtnLabel) {
         aiWriteBtnLabel.textContent = 'Generate with AI';
       }
@@ -1327,10 +1435,100 @@
 }
 .crm-compose-card {
   --crm-control-h: 44px;
+  position: relative;
   border: 1px solid #ceddec;
   background:
     radial-gradient(120% 200% at 100% 0%, rgba(38, 94, 167, .1) 0%, rgba(38, 94, 167, 0) 55%),
     linear-gradient(180deg, #ffffff 0%, #f6faff 100%);
+}
+.crm-compose-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.crm-compose-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.crm-compose-rail {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-self: stretch;
+  position: sticky;
+  align-items: start;
+  height: 100%;
+  grid-template-rows: auto auto 1fr;
+}
+.crm-compose-ai-overlay {
+  position: absolute;
+  inset: 64px 0 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(241, 247, 255, .72);
+  backdrop-filter: blur(7px);
+}
+.crm-compose-ai-overlay[hidden] {
+  display: none !important;
+}
+.crm-compose-ai-overlay__card {
+  width: min(540px, 100%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 18px 20px;
+  border: 1px solid #c9d8ec;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f8ff 100%);
+  box-shadow: 0 24px 48px rgba(16, 34, 62, .18);
+}
+.crm-compose-ai-overlay__spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 4px solid #d7e4f3;
+  border-top-color: #c81e3a;
+  animation: crmComposeSpin .85s linear infinite;
+}
+.crm-compose-ai-overlay__copy {
+  display: grid;
+  gap: 5px;
+}
+.crm-compose-ai-overlay__copy strong {
+  font-size: 1rem;
+  color: #143a68;
+}
+.crm-compose-ai-overlay__copy p,
+.crm-compose-ai-overlay__hint {
+  margin: 0;
+  font-size: .9rem;
+  line-height: 1.45;
+  color: #536c8a;
+}
+.crm-compose-ai-overlay__hint {
+  grid-column: 2;
+}
+.crm-compose-card.is-ai-processing .crm-compose-workspace,
+.crm-compose-card.is-ai-processing .crm-compose-head {
+  pointer-events: none;
+  user-select: none;
+}
+.crm-compose-card.is-ai-processing .crm-compose-head {
+  filter: saturate(.9);
+}
+.crm-compose-section {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dbe6f3;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
 }
 .crm-compose-ai-panel {
   border: 1px solid #d2e0f1;
@@ -1338,23 +1536,91 @@
   padding: 12px;
   background: linear-gradient(180deg, #f9fcff 0%, #f2f8ff 100%);
 }
+.crm-compose-ai-stack {
+  display: grid;
+  gap: 12px;
+}
+.crm-compose-rail-card {
+  border: 1px solid #d8e2ef;
+  border-radius: 12px;
+  padding: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+}
+.crm-compose-rail-card:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.crm-compose-snapshot {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.crm-compose-snapshot > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #d9e3ef;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.crm-compose-snapshot dt {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6d8199;
+}
+.crm-compose-snapshot dd {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #173a67;
+  word-break: break-word;
+}
+.crm-compose-guide-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  color: #28466f;
+  line-height: 1.55;
+  flex: 1;
+}
 .crm-compose-ai-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
-  align-items: end;
+  align-items: start;
   margin-bottom: 0;
+}
+.crm-compose-ai-row label,
+.crm-compose-ai-stack label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+}
+.crm-compose-ai-row label > span,
+.crm-compose-ai-stack label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: #1b3d66;
 }
 .crm-compose-form {
   border: 1px solid #dbe6f3;
   border-radius: 12px;
   padding: 12px;
   background: #fff;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 .crm-compose-grid-2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 10px;
   align-items: end;
 }
 .crm-compose-section-head {
@@ -1372,6 +1638,16 @@
   font-size: .82rem;
   color: #5c7495;
 }
+.crm-compose-section:last-of-type {
+  flex: 0;
+  display: flex;
+  flex-direction: column;
+}
+.crm-compose-section:last-of-type > label:last-of-type {
+  flex: 0;
+  display: flex;
+  flex-direction: column;
+}
 .crm-ai-write-btn {
   box-shadow: 0 10px 18px rgba(15, 59, 113, .22);
   width: 100%;
@@ -1387,8 +1663,9 @@
 }
 .crm-compose-form label {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+  align-content: start;
 }
 .crm-compose-card label > span {
   min-height: 20px;
@@ -1412,13 +1689,48 @@
   min-width: 0;
   box-sizing: border-box;
 }
+.crm-compose-ai-stack .panel-input,
+.crm-compose-ai-stack .panel-select {
+  min-height: var(--crm-control-h);
+}
 .crm-compose-form .panel-input,
 .crm-compose-form .panel-select,
 .crm-compose-form .panel-textarea {
-  border-color: #c8d9ee;
+  border: 1px solid #c6d5e8;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(17, 35, 63, .04);
+  color: #18314f;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background-color .18s ease;
+}
+.crm-compose-form .panel-input:hover,
+.crm-compose-form .panel-select:hover,
+.crm-compose-form .panel-textarea:hover {
+  border-color: #9eb6d4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .96), 0 4px 10px rgba(17, 35, 63, .05);
+}
+.crm-compose-form .panel-input:focus,
+.crm-compose-form .panel-select:focus,
+.crm-compose-form .panel-textarea:focus {
+  border-color: #6f98c7;
+  box-shadow: 0 0 0 3px rgba(90, 137, 190, .16), 0 8px 18px rgba(17, 35, 63, .08);
+  transform: translateY(-1px);
+  outline: none;
 }
 .crm-compose-form .panel-textarea {
-  min-height: 180px;
+  min-height: 135px;
+  height: 135px;
+  max-height: 135px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  resize: vertical;
+  line-height: 1.6;
+  font-size: 0.98rem;
+}
+.crm-compose-section:last-of-type .panel-textarea {
+  flex: 0;
+  min-height: 135px;
+  height: 135px;
+  max-height: 135px;
 }
 .crm-compose-attachments {
   border: 1px dashed #c9d9ed;
@@ -1491,10 +1803,14 @@
 .crm-compose-modal__card {
   position: relative;
   margin: 24px auto;
-  width: min(1080px, calc(100% - 28px));
+  width: min(1296px, calc(100% - 28px));
   max-height: calc(100vh - 48px);
   overflow: auto;
   box-shadow: 0 24px 48px rgba(10, 23, 44, .28);
+}
+@keyframes crmComposeSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 .crm-detail-modal {
   position: fixed;
@@ -1550,6 +1866,31 @@ body.crm-compose-modal-open {
 .crm-compose-card .panel-field,
 .crm-compose-card label {
   min-width: 0;
+}
+@media (max-width: 1140px) {
+  .crm-compose-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-compose-rail {
+    position: static;
+  }
+}
+
+@media (max-width: 780px) {
+  .crm-compose-ai-row {
+    grid-template-columns: 1fr;
+  }
+
+  .crm-compose-actions {
+    flex-wrap: wrap;
+  }
+
+  .crm-compose-footer {
+    gap: 12px;
+    justify-content: start !important;
+    align-items: start !important;
+  }
 }
 @media (max-width: 1280px) {
   .crm-mailbox-split {
@@ -1688,5 +2029,7 @@ body.crm-compose-modal-open {
 }
 </style>
 @endsection
+
+
 
 

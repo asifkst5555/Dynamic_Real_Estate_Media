@@ -772,7 +772,7 @@
     const cards = document.querySelectorAll('[data-project-media-card]');
     if (!cards.length) return;
 
-    const storageKey = 'maccento_media_delivery_collapsed';
+    const storageKey = 'dynamic_rem_media_delivery_collapsed';
     let collapsedMap = {};
 
     try {
@@ -942,6 +942,7 @@
 </script>
 
 @endsection
+
 
 
 

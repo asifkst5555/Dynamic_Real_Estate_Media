@@ -71,7 +71,7 @@ class AdminPageLoadTest extends TestCase
 
         InboundEmail::query()->create([
             'from_email' => 'client-one@example.com',
-            'to_email' => 'info@maccento.test',
+            'to_email' => 'info@example.test',
             'subject' => 'Reply',
             'message_text' => 'Client replied.',
             'stored' => true,
@@ -145,7 +145,7 @@ class AdminPageLoadTest extends TestCase
         $inbound = InboundEmail::query()->create([
             'provider' => 'sendgrid',
             'from_email' => 'client-one@example.com',
-            'to_email' => 'crm@reply.maccento.ca',
+            'to_email' => 'crm@example.com',
             'subject' => 'Reply [P#' . $project->id . ']',
             'body_text' => 'Client replied.',
             'status' => 'linked',
@@ -162,4 +162,6 @@ class AdminPageLoadTest extends TestCase
             ->assertSee('Client replied.', false);
     }
 }
+
+
 

@@ -171,13 +171,16 @@ class LeadAutoCaptureService
             return;
         }
 
-        $subject = 'Welcome to Maccento';
+        $brandName = $this->brandName();
+        $supportName = $this->supportName();
+        $brandPhone = $this->brandPhone();
+        $subject = 'Welcome to ' . $brandName;
         $message = $this->fallbackMessage($lead, $source, $attributes);
         $providerName = 'fallback';
         $modelName = 'n/a';
-        $replyTo = \App\Services\CrmReplyToResolver::resolve();
+        $replyTo = CrmReplyToResolver::resolve();
         if ($replyTo === '') {
-            $replyTo = 'crm@reply.maccento.ca';
+            $replyTo = $this->defaultReplyTo();
         }
         $emailLog = null;
 
@@ -196,9 +199,9 @@ class LeadAutoCaptureService
                 '- Include one clear next step and reply CTA.',
                 '- End the email with this exact signature:',
                 '  Best regards,',
-                '  Alessio Battista',
-                '  Maccento Real Estate Media',
-                '  +1 (514) 951-9141',
+                '  ' . $supportName,
+                '  ' . $brandName,
+                '  ' . $brandPhone,
                 '- No markdown.',
                 '',
                 'Lead source: ' . $source,
@@ -228,7 +231,7 @@ class LeadAutoCaptureService
             }
 
             if ($subject === '') {
-                $subject = 'Welcome to Maccento';
+                $subject = 'Welcome to ' . $brandName;
             }
             $subjectPrefix = trim((string) ($settings['subject_prefix'] ?? ''));
             if ($subjectPrefix !== '' && !str_starts_with(Str::lower($subject), Str::lower($subjectPrefix))) {
@@ -261,10 +264,10 @@ class LeadAutoCaptureService
 
             Mail::to((string) $lead->email)->send(new BrandedNotificationMail(
                 subjectLine: $subject,
-                heading: 'Welcome to Maccento',
+                heading: 'Welcome to ' . $brandName,
                 bodyLines: $this->bodyToLines($message),
                 intro: 'Thanks for contacting us. We received your details and your request is now in our CRM pipeline.',
-                ctaLabel: 'Visit Maccento',
+                ctaLabel: 'Visit ' . $brandName,
                 ctaUrl: url('/'),
                 footerNote: 'Reply to this email if you want to share more details before we contact you.',
                 emailLogId: $emailLog?->id,
@@ -353,7 +356,6 @@ class LeadAutoCaptureService
                 ->exists();
         }
 
-        // Without conversation context, allow periodic re-sends while avoiding immediate duplicates.
         return (clone $query)
             ->where('created_at', '>=', now()->subHours(12))
             ->exists();
@@ -399,11 +401,14 @@ class LeadAutoCaptureService
         $name = trim((string) ($lead->name ?? ''));
         $service = trim((string) ($attributes['service_type'] ?? $lead->service_type ?? ''));
         $location = trim((string) ($attributes['location'] ?? $lead->location ?? ''));
+        $brandName = $this->brandName();
+        $supportName = $this->supportName();
+        $brandPhone = $this->brandPhone();
 
         $lines = [
             $name !== '' ? "Hi {$name}," : 'Hi there,',
             '',
-            'Thanks for contacting Maccento. We have received your request and added it to our CRM follow-up queue.',
+            'Thanks for contacting ' . $brandName . '. We have received your request and added it to our CRM follow-up queue.',
         ];
 
         if ($service !== '') {
@@ -417,9 +422,9 @@ class LeadAutoCaptureService
         $lines[] = 'If you want to add more details, simply reply to this email.';
         $lines[] = '';
         $lines[] = 'Best regards,';
-        $lines[] = 'Alessio Battista';
-        $lines[] = 'Maccento Real Estate Media';
-        $lines[] = '+1 (514) 951-9141';
+        $lines[] = $supportName;
+        $lines[] = $brandName;
+        $lines[] = $brandPhone;
 
         return implode("\n", $lines);
     }
@@ -427,7 +432,9 @@ class LeadAutoCaptureService
     private function normalizeEmailSignature(string $message): string
     {
         $normalized = str_replace(["\r\n", "\r"], "\n", trim($message));
-        $phoneLine = '+1 (514) 951-9141';
+        $supportName = $this->supportName();
+        $brandName = $this->brandName();
+        $phoneLine = $this->brandPhone();
 
         $normalized = str_ireplace([
             '[Your Name]',
@@ -443,24 +450,24 @@ class LeadAutoCaptureService
             'Your Company',
             'Your Phone',
         ], [
-            'Alessio Battista',
-            'Maccento Real Estate Media',
+            $supportName,
+            $brandName,
             $phoneLine,
-            'Alessio Battista',
-            'Maccento Real Estate Media',
+            $supportName,
+            $brandName,
             $phoneLine,
-            'Alessio Battista',
-            'Maccento Real Estate Media',
+            $supportName,
+            $brandName,
             $phoneLine,
-            'Alessio Battista',
-            'Maccento Real Estate Media',
+            $supportName,
+            $brandName,
             $phoneLine,
         ], $normalized);
 
         if (!str_contains($normalized, $phoneLine)) {
-            if (preg_match('/Best regards,\s*\nAlessio Battista\s*\nMaccento Real Estate Media\s*$/i', $normalized) === 1) {
-                $normalized .= "\n" . $phoneLine;
-            } elseif (preg_match('/Maccento Real Estate Media\s*$/i', $normalized) === 1) {
+            $signaturePattern = '/Best regards,\s*\n' . preg_quote($supportName, '/') . '\s*\n' . preg_quote($brandName, '/') . '\s*$/i';
+            $companyPattern = '/' . preg_quote($brandName, '/') . '\s*$/i';
+            if (preg_match($signaturePattern, $normalized) === 1 || preg_match($companyPattern, $normalized) === 1) {
                 $normalized .= "\n" . $phoneLine;
             }
         }
@@ -474,31 +481,32 @@ class LeadAutoCaptureService
     public function resolveSourceSettings(string $source): array
     {
         $source = trim($source);
+        $brandName = $this->brandName();
 
         $defaults = [
             'website_packages' => [
                 'enabled' => true,
                 'tone' => 'consultative',
                 'template_prompt' => 'Mention package request, reassure fast follow-up, and ask one clarifying question.',
-                'subject_prefix' => 'Maccento Package Team:',
+                'subject_prefix' => $brandName . ' Package Team:',
             ],
             'website_contact_form_submission' => [
                 'enabled' => true,
                 'tone' => 'professional',
                 'template_prompt' => 'Acknowledge contact form details and confirm an upcoming response with next steps.',
-                'subject_prefix' => 'Maccento Support:',
+                'subject_prefix' => $brandName . ' Support:',
             ],
             'website_contact_form' => [
                 'enabled' => true,
                 'tone' => 'professional',
                 'template_prompt' => 'Acknowledge contact form details and confirm an upcoming response with next steps.',
-                'subject_prefix' => 'Maccento Support:',
+                'subject_prefix' => $brandName . ' Support:',
             ],
             'ai_chat_lead' => [
                 'enabled' => true,
                 'tone' => 'friendly',
                 'template_prompt' => 'Reference chat discussion and summarize captured requirements briefly.',
-                'subject_prefix' => 'Maccento Chat Team:',
+                'subject_prefix' => $brandName . ' Chat Team:',
             ],
         ];
 
@@ -506,7 +514,7 @@ class LeadAutoCaptureService
             'enabled' => true,
             'tone' => 'professional',
             'template_prompt' => 'General warm welcome and acknowledgement.',
-            'subject_prefix' => 'Maccento:',
+            'subject_prefix' => $brandName . ':',
         ];
 
         $setting = LeadAutoEmailSetting::query()->where('source', $source)->first();
@@ -532,5 +540,25 @@ class LeadAutoCaptureService
             ->filter(static fn (string $line): bool => $line !== '')
             ->values()
             ->all();
+    }
+
+    private function brandName(): string
+    {
+        return (string) config('app.name', 'Dynamic Real Estate Media');
+    }
+
+    private function supportName(): string
+    {
+        return (string) config('branding.company.support_name', 'Client Success Team');
+    }
+
+    private function brandPhone(): string
+    {
+        return (string) config('branding.company.phone', '+1 000 000 0000');
+    }
+
+    private function defaultReplyTo(): string
+    {
+        return (string) config('branding.company.reply_to', 'crm@example.com');
     }
 }

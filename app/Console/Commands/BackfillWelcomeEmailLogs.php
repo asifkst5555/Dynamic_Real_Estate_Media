@@ -53,9 +53,9 @@ class BackfillWelcomeEmailLogs extends Command
 
                     $payload = is_array($event->payload) ? $event->payload : [];
                     $source = trim((string) ($payload['source'] ?? 'unknown_source'));
-                    $subject = trim((string) ($payload['subject'] ?? 'Welcome to Maccento'));
+                    $subject = trim((string) ($payload['subject'] ?? 'Welcome to ' . config('app.name', 'Dynamic Real Estate Media')));
                     if ($subject === '') {
-                        $subject = 'Welcome to Maccento';
+                        $subject = 'Welcome to ' . config('app.name', 'Dynamic Real Estate Media');
                     }
 
                     $sentAt = $event->created_at instanceof Carbon ? $event->created_at->copy() : now();
@@ -117,3 +117,5 @@ class BackfillWelcomeEmailLogs extends Command
         return $stats['failed'] > 0 ? self::FAILURE : self::SUCCESS;
     }
 }
+
+

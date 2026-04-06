@@ -12,6 +12,7 @@ class QuoteNotificationService
 {
     public function sendSubmissionEmails(QuoteBuild $quoteBuild): void
     {
+        $brandName = (string) config('app.name', 'Dynamic Real Estate Media');
         $services = is_array($quoteBuild->services) ? implode(', ', $quoteBuild->services) : (string) $quoteBuild->services;
         $lineItems = is_array($quoteBuild->line_items)
             ? collect($quoteBuild->line_items)->map(function (array $item) use ($quoteBuild): string {
@@ -22,12 +23,12 @@ class QuoteNotificationService
         $clientEmail = (string) data_get($quoteBuild->options, 'contact_email', '');
         $clientName = (string) data_get($quoteBuild->options, 'contact_name', 'Client');
         $adminEmail = (string) env('QUOTE_ADMIN_EMAIL', (string) config('mail.from.address'));
-        $replyTo = \App\Services\CrmReplyToResolver::resolve();
+        $replyTo = CrmReplyToResolver::resolve();
         if ($replyTo === '') {
-            $replyTo = 'crm@reply.maccento.ca';
+            $replyTo = (string) config('branding.company.reply_to', 'crm@example.com');
         }
         $threadProjectId = ClientProject::query()->where('quote_build_id', $quoteBuild->id)->value('id');
-        $clientSubject = $this->appendProjectThreadTag("Maccento Quote {$quoteBuild->quote_id}", $threadProjectId ? (int) $threadProjectId : null);
+        $clientSubject = $this->appendProjectThreadTag($brandName . " Quote {$quoteBuild->quote_id}", $threadProjectId ? (int) $threadProjectId : null);
         $adminSubject = $this->appendProjectThreadTag("New Quote Submission {$quoteBuild->quote_id}", $threadProjectId ? (int) $threadProjectId : null);
 
         try {
@@ -35,8 +36,8 @@ class QuoteNotificationService
                 $clientBody = implode("\n", [
                     "Hello {$clientName},",
                     '',
-                    "Thanks for your package request at Maccento. Your quote ID is {$quoteBuild->quote_id}.",
-                    "Estimated total: " . number_format($quoteBuild->estimated_total) . " {$quoteBuild->currency}",
+                    "Thanks for your package request at {$brandName}. Your quote ID is {$quoteBuild->quote_id}.",
+                    'Estimated total: ' . number_format($quoteBuild->estimated_total) . ' ' . $quoteBuild->currency,
                     "Services: {$services}",
                     '',
                     'Selected line items:',
@@ -49,7 +50,7 @@ class QuoteNotificationService
                     subjectLine: $clientSubject,
                     heading: 'Your Quote Request Was Received',
                     bodyLines: $this->bodyToLines($clientBody),
-                    intro: 'Thank you for choosing Maccento. Your quote details are below.',
+                    intro: 'Thank you for choosing ' . $brandName . '. Your quote details are below.',
                     ctaLabel: null,
                     ctaUrl: null,
                     footerNote: 'If you need updates, simply reply to this email and our team will help.',
@@ -63,11 +64,11 @@ class QuoteNotificationService
                     'New package builder submission received.',
                     "Quote ID: {$quoteBuild->quote_id}",
                     "Client: {$clientName}",
-                    "Email: " . ($clientEmail !== '' ? $clientEmail : '-'),
-                    "Phone: " . ((string) data_get($quoteBuild->options, 'contact_phone', '-') ?: '-'),
-                    "Listing Type: " . ucfirst((string) ($quoteBuild->listing_type ?? '-')),
+                    'Email: ' . ($clientEmail !== '' ? $clientEmail : '-'),
+                    'Phone: ' . ((string) data_get($quoteBuild->options, 'contact_phone', '-') ?: '-'),
+                    'Listing Type: ' . ucfirst((string) ($quoteBuild->listing_type ?? '-')),
                     "Services: {$services}",
-                    "Estimated total: " . number_format($quoteBuild->estimated_total) . " {$quoteBuild->currency}",
+                    'Estimated total: ' . number_format($quoteBuild->estimated_total) . ' ' . $quoteBuild->currency,
                     '',
                     'Line items:',
                     $lineItems !== '' ? $lineItems : '- N/A',

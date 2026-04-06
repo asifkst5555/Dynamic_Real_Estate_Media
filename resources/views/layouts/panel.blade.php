@@ -411,6 +411,91 @@
       color: #2b0c10;
     }
 
+    body.panel-page .panel-assistant-thinking {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: 92%;
+      margin-right: auto;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid #e29aa4;
+      background: linear-gradient(135deg, #fffefe 0%, #ffe1e6 100%);
+      box-shadow: 0 10px 24px rgba(160, 22, 35, 0.12);
+    }
+
+    body.panel-page .panel-assistant-thinking[hidden] {
+      display: none;
+    }
+
+    body.panel-page .panel-assistant-thinking-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      color: #ffffff;
+      background: linear-gradient(135deg, #d72234 0%, #8f1420 100%);
+      box-shadow: 0 8px 18px rgba(183, 28, 42, 0.28);
+    }
+
+    body.panel-page .panel-assistant-thinking-copy {
+      min-width: 0;
+      display: grid;
+      gap: 5px;
+    }
+
+    body.panel-page .panel-assistant-thinking-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #8f1420;
+    }
+
+    body.panel-page .panel-assistant-thinking-text {
+      font-size: 0.84rem;
+      line-height: 1.4;
+      color: #54141b;
+    }
+
+    body.panel-page .panel-assistant-thinking-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    body.panel-page .panel-assistant-thinking-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #be1e2d;
+      opacity: 0.28;
+      animation: panel-assistant-thinking-dot 1.2s ease-in-out infinite;
+    }
+
+    body.panel-page .panel-assistant-thinking-dot:nth-child(2) {
+      animation-delay: 0.18s;
+    }
+
+    body.panel-page .panel-assistant-thinking-dot:nth-child(3) {
+      animation-delay: 0.36s;
+    }
+
+    @keyframes panel-assistant-thinking-dot {
+      0%, 80%, 100% {
+        transform: translateY(0) scale(0.9);
+        opacity: 0.28;
+      }
+      40% {
+        transform: translateY(-3px) scale(1.08);
+        opacity: 1;
+      }
+    }
+
     body.panel-page .panel-assistant-foot {
       padding: 12px;
       border-top: 1px solid #efc3c8;
@@ -515,6 +600,30 @@
       padding: 10px 8px !important;
       gap: 2px !important;
       align-content: start !important;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(194, 31, 45, 0.92) rgba(122, 144, 171, 0.18);
+    }
+
+    body.panel-page .panel-sidebar .panel-nav::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    body.panel-page .panel-sidebar .panel-nav::-webkit-scrollbar-track {
+      background: linear-gradient(180deg, rgba(17, 28, 46, 0.88) 0%, rgba(28, 40, 61, 0.94) 100%);
+      border-radius: 999px;
+      border: 1px solid rgba(104, 124, 151, 0.18);
+      box-shadow: inset 0 0 0 1px rgba(7, 13, 24, 0.28);
+    }
+
+    body.panel-page .panel-sidebar .panel-nav::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #da2b44 0%, #a9162d 100%);
+      border-radius: 999px;
+      border: 2px solid rgba(17, 28, 46, 0.9);
+      box-shadow: 0 2px 8px rgba(169, 22, 45, 0.35);
+    }
+
+    body.panel-page .panel-sidebar .panel-nav::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #ec3853 0%, #bd1c36 100%);
     }
 
     body.panel-page .panel-sidebar .panel-nav-group-title {
@@ -1268,12 +1377,14 @@
     .messages-chat-row {
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
-      max-width: min(75%, 460px);
+      gap: 0.55rem;
+      width: 100%;
+      max-width: none;
+      align-self: stretch;
     }
 
     .messages-chat-row.is-admin {
-      align-self: flex-end;
+      align-self: stretch;
       text-align: right;
     }
 
@@ -1554,11 +1665,11 @@
   <div class="panel-app @auth{{ $isInternalRole ? ' panel-app-admin' : ' panel-app-client' }}@endauth" id="panel-app">
     <aside class="panel-sidebar" id="panel-sidebar">
       <div class="panel-brand">
-        <div class="panel-brand-logo" aria-label="Maccento CRM brand mark">
-          <span class="panel-brand-logo-m">M</span><span class="panel-brand-logo-c">C</span>
+        <div class="panel-brand-logo" aria-label="{{ config('branding.crm_name', 'Dynamic Real Estate Media CRM') }} brand mark">
+          <span class="panel-brand-logo-m">D</span><span class="panel-brand-logo-c">C</span>
         </div>
         <div class="panel-brand-meta">
-          <p class="panel-brand-name">Maccento CRM</p>
+          <p class="panel-brand-name">{{ config('branding.crm_name', 'Dynamic Real Estate Media CRM') }}</p>
           @auth
           <p class="panel-brand-role">{{ strtoupper((string) auth()->user()->role) }}</p>
           @endauth
@@ -1608,6 +1719,7 @@
                 'deliveries' => $mediaCount > 0 ? $mediaCount : $projectCount,
                 'watermarks' => \App\Models\WatermarkSetting::query()->count(),
                 'clients' => \App\Models\Client::query()->count(),
+                'client_registrations' => \App\Models\Client::query()->where('status', 'pending')->count(),
               ];
             });
           @endphp
@@ -1773,10 +1885,15 @@
 
           @if($canManagePipeline)
           <p class="panel-nav-group-title">Accounts</p>
-          <a class="panel-nav-link @if(request()->routeIs('admin.clients.*')) is-active @endif" href="{{ route('admin.clients.index') }}" title="Clients">
+          <a class="panel-nav-link @if(request()->routeIs('admin.clients.*') && (string) request()->query('status') !== 'pending') is-active @endif" href="{{ route('admin.clients.index') }}" title="Clients">
             <span class="panel-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.57 2.99-3.5S17.66 4 16 4s-3 1.57-3 3.5S14.34 11 16 11zM8 11c1.66 0 3-1.57 3-3.5S9.66 4 8 4 5 5.57 5 7.5 6.34 11 8 11zm0 2c-2.33 0-7 1.17-7 3.5V20h14v-3.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.98 1.97 3.45V20h7v-3.5c0-2.33-4.67-3.5-7-3.5z" fill="currentColor"/></svg></span>
             <span class="panel-nav-text">Clients</span>
             <span class="panel-nav-count">{{ number_format((int) ($adminNavCounts['clients'] ?? 0)) }}</span>
+          </a>
+          <a class="panel-nav-link @if(request()->routeIs('admin.clients.*') && (string) request()->query('status') === 'pending') is-active @endif" href="{{ route('admin.clients.index', ['status' => 'pending']) }}" title="Client Registrations">
+            <span class="panel-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v5c0 4.2-2.7 8.1-7 9-4.3-.9-7-4.8-7-9V7l7-4zm0 5.4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 5.5c-1.9 0-3.8.8-5 2.1V17h10v-1c-1.2-1.3-3.1-2.1-5-2.1z" fill="currentColor"/></svg></span>
+            <span class="panel-nav-text">Client Registrations</span>
+            <span class="panel-nav-count">{{ number_format((int) ($adminNavCounts['client_registrations'] ?? 0)) }}</span>
           </a>
           @endif
           @if($canManageUsers)
@@ -2123,7 +2240,7 @@
       window.addEventListener('resize', setTopbarVars);
       window.requestAnimationFrame(setTopbarVars);
 
-      const storageKey = 'maccento_panel_sidebar_collapsed';
+      const storageKey = 'dynamic_rem_panel_sidebar_collapsed';
       const media = window.matchMedia('(max-width: 1100px)');
       const setSidebarOpen = function (open) {
         app.classList.toggle('sidebar-open', open);
@@ -2215,7 +2332,7 @@
         const submenu = group.querySelector('[data-subnav="' + key + '"]');
         if (!toggle || !submenu) return;
 
-        const stateKey = 'maccento_panel_subnav_collapsed_' + key;
+        const stateKey = 'dynamic_rem_panel_subnav_collapsed_' + key;
         const apply = function (collapsed) {
           group.classList.toggle('is-collapsed', collapsed);
           toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -2557,9 +2674,55 @@
           }
         };
 
+        let assistantThinking = null;
+
         const scrollAssistantToBottom = function () {
           if (!assistantBody) return;
           assistantBody.scrollTop = assistantBody.scrollHeight;
+        };
+
+        const ensureThinkingIndicator = function () {
+          if (!assistantMessages) return null;
+          if (assistantThinking && assistantThinking.isConnected) {
+            return assistantThinking;
+          }
+
+          const indicator = document.createElement('div');
+          indicator.className = 'panel-assistant-thinking';
+          indicator.hidden = true;
+          indicator.setAttribute('aria-live', 'polite');
+          indicator.innerHTML = [
+            '<span class="panel-assistant-thinking-icon" aria-hidden="true">',
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">',
+                '<path d="M12 3C7.02944 3 3 6.80558 3 11.5C3 13.8256 3.98977 15.9338 5.59835 17.4896C5.44697 18.7238 4.97655 19.8475 4.21429 20.7857C5.83097 20.5404 7.25567 19.9723 8.40964 19.1387C9.50976 19.7029 10.7691 20 12 20C16.9706 20 21 16.1944 21 11.5C21 6.80558 16.9706 3 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+                '<path d="M8.5 11.5H15.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+                '<path d="M8.5 8.5H13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+              '</svg>',
+            '</span>',
+            '<div class="panel-assistant-thinking-copy">',
+              '<span class="panel-assistant-thinking-label">Assistant Thinking</span>',
+              '<span class="panel-assistant-thinking-text">Reviewing CRM context and preparing the next answer.</span>',
+              '<span class="panel-assistant-thinking-dots" aria-hidden="true">',
+                '<span class="panel-assistant-thinking-dot"></span>',
+                '<span class="panel-assistant-thinking-dot"></span>',
+                '<span class="panel-assistant-thinking-dot"></span>',
+              '</span>',
+            '</div>'
+          ].join('');
+
+          assistantThinking = indicator;
+          assistantMessages.appendChild(indicator);
+          return indicator;
+        };
+
+        const setThinkingIndicatorVisible = function (visible) {
+          const indicator = ensureThinkingIndicator();
+          if (!indicator) return;
+          indicator.hidden = !visible;
+          if (visible) {
+            assistantMessages.appendChild(indicator);
+            scrollAssistantToBottom();
+          }
         };
 
         const renderAssistantMessages = function (items) {
@@ -2579,6 +2742,7 @@
             assistantMessages.appendChild(bubble);
           });
 
+          setThinkingIndicatorVisible(false);
           scrollAssistantToBottom();
         };
 
@@ -2587,6 +2751,9 @@
           const empty = assistantMessages.querySelector('.panel-assistant-empty');
           if (empty) {
             empty.remove();
+          }
+          if (role === 'assistant') {
+            setThinkingIndicatorVisible(false);
           }
           const bubble = document.createElement('div');
           bubble.className = 'panel-assistant-msg ' + (role === 'user' ? 'is-user' : 'is-assistant');
@@ -2603,8 +2770,9 @@
             assistantInput.disabled = busy;
           }
           if (assistantStatus) {
-            assistantStatus.textContent = message || '';
+            assistantStatus.textContent = busy ? '' : (message || '');
           }
+          setThinkingIndicatorVisible(Boolean(busy && message && /thinking/i.test(message)));
         };
 
         const loadAssistantSession = async function () {
@@ -3039,6 +3207,10 @@
     </script>
   </body>
   </html>
+
+
+
+
 
 
 

@@ -9,18 +9,13 @@
   $managerMode = (bool) ($widgetVisibility['is_manager'] ?? false);
 @endphp
 
-<section class="dashboard-v2 panel-stack dashboard-density-compact">
+<section class="dashboard-v2 panel-stack dashboard-density-premium">
 
-<div class="dash-density-toggle" role="group" aria-label="Dashboard view density">
-  <span class="dash-density-label">View</span>
-  <button type="button" class="dash-density-btn" data-density="premium">Premium</button>
-  <button type="button" class="dash-density-btn is-active" data-density="compact">Compact</button>
-</div>
 
 @if($managerMode)
 <section class="panel-card panel-alert-strip">
   <span class="panel-badge">Manager Mode</span>
-  Operations-focused compact dashboard active. Financial/export analytics are limited.
+  Operations-focused dashboard active. Financial/export analytics are limited.
 </section>
 @endif
 
@@ -39,7 +34,7 @@
 @endif
 
 @if($managerMode)
-<section class="panel-grid panel-grid-kpi panel-grid-kpi-compact">
+<section class="panel-grid panel-grid-kpi panel-grid-kpi-compact dashboard-top-kpis">
   <article class="panel-card"><span class="panel-kpi-label">Total leads</span><p class="panel-kpi-value">{{ $stats['total_leads'] }}</p></article>
   <article class="panel-card"><span class="panel-kpi-label">Qualified leads</span><p class="panel-kpi-value">{{ $stats['qualified_leads'] }}</p></article>
   <article class="panel-card"><span class="panel-kpi-label">Pending follow-ups</span><p class="panel-kpi-value">{{ $stats['pending_followups'] }}</p></article>
@@ -47,10 +42,9 @@
   <article class="panel-card"><span class="panel-kpi-label">New leads</span><p class="panel-kpi-value">{{ (int) ($leadStatusSummary['new'] ?? 0) }}</p></article>
   <article class="panel-card"><span class="panel-kpi-label">Quotes booked</span><p class="panel-kpi-value">{{ $quoteKpi['booked'] }}</p></article>
   <article class="panel-card"><span class="panel-kpi-label">AI requests today</span><p class="panel-kpi-value">{{ $aiKpi['requests_today'] }}</p></article>
-  <article class="panel-card"><span class="panel-kpi-label">AI tokens today</span><p class="panel-kpi-value">{{ number_format($aiKpi['tokens_today']) }}</p></article>
 </section>
 @else
-<section class="panel-grid panel-grid-kpi">
+<section class="panel-grid panel-grid-kpi dashboard-top-kpis">
   <article class="panel-card"><span class="panel-kpi-label">Total users</span><p class="panel-kpi-value">{{ $stats['total_users'] }}</p></article>
   <article class="panel-card"><span class="panel-kpi-label">Total leads</span><p class="panel-kpi-value">{{ $stats['total_leads'] }}</p></article>
   <article class="panel-card"><span class="panel-kpi-label">Qualified leads</span><p class="panel-kpi-value">{{ $stats['qualified_leads'] }}</p></article>
@@ -62,9 +56,8 @@
   <article class="panel-card"><span class="panel-kpi-label">Avg quote value</span><p class="panel-kpi-value">{{ number_format($quoteKpi['avg_total']) }}</p></article>
   @endif
   <article class="panel-card"><span class="panel-kpi-label">AI requests today</span><p class="panel-kpi-value">{{ $aiKpi['requests_today'] }}</p></article>
-  <article class="panel-card"><span class="panel-kpi-label">AI tokens today</span><p class="panel-kpi-value">{{ number_format($aiKpi['tokens_today']) }}</p></article>
-  @if($widgetVisibility['can_view_cost_widgets'])
-  <article class="panel-card"><span class="panel-kpi-label">AI cost today</span><p class="panel-kpi-value">${{ number_format($aiKpi['cost_today'], 4) }}</p></article>
+  @if($widgetVisibility['can_view_financial_widgets'])
+  <article class="panel-card"><span class="panel-kpi-label">Revenue</span><p class="panel-kpi-value">${{ number_format($aiKpi['revenue_total'], 2) }}</p></article>
   @endif
 </section>
 
@@ -365,6 +358,10 @@
   grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
 }
 
+.dashboard-v2 .dashboard-top-kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .dashboard-v2 .panel-grid-kpi > .panel-card {
   min-height: 112px;
   padding: 11px 13px;
@@ -543,6 +540,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .dashboard-v2 .dashboard-top-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .dashboard-v2 .panel-grid-kpi > .panel-card {
     min-height: 98px;
   }
@@ -570,39 +571,10 @@
 }
 </style>
 
-<script>
-(() => {
-  const root = document.querySelector('.dashboard-v2');
-  if (!root) {
-    return;
-  }
 
-  const buttons = root.querySelectorAll('.dash-density-btn[data-density]');
-  if (!buttons.length) {
-    return;
-  }
-
-  const applyDensity = (mode) => {
-    const resolved = mode === 'compact' ? 'compact' : 'premium';
-    root.classList.remove('dashboard-density-compact', 'dashboard-density-premium');
-    root.classList.add(`dashboard-density-${resolved}`);
-
-    buttons.forEach((btn) => {
-      const active = btn.dataset.density === resolved;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-  };
-
-  applyDensity('compact');
-
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.density === 'compact' ? 'compact' : 'premium';
-      applyDensity(next);
-    });
-  });
-})();
-</script>
 
 @endsection
+
+
+
+

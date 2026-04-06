@@ -107,8 +107,10 @@
     @endif
 
     <div class="footer">
-      This invoice was generated from the Maccento Admin Portal.
+      This invoice was generated from the {{ config('branding.crm_name', 'Dynamic Real Estate Media CRM') }} admin portal.
     </div>
   </div>
 </body>
 </html>
+
+

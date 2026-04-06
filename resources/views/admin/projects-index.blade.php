@@ -290,6 +290,44 @@
 
   .corp-admin-shell .status-form-tight {
     margin-bottom: 6px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .corp-admin-shell .status-form-tight .panel-select {
+    flex: 1 1 170px;
+    min-width: 170px;
+  }
+
+  .corp-admin-shell .status-form-tight .panel-btn,
+  .corp-admin-shell .status-form-tight .panel-btn-icon {
+    flex: 0 0 auto;
+  }
+
+  .corp-admin-shell .project-filter-action-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .corp-admin-shell .project-filter-search {
+    flex: 1 1 420px;
+  }
+
+  .corp-admin-shell .project-filter-action-row .panel-btn,
+  .corp-admin-shell .project-filter-action-row .panel-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .corp-admin-shell .project-row-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
 
   .corp-admin-shell .project-create-assignment-block {
@@ -338,6 +376,15 @@
       justify-content: center;
     }
 
+    .corp-admin-shell .project-filter-action-row {
+      flex-wrap: wrap;
+    }
+
+    .corp-admin-shell .project-filter-search {
+      width: 100%;
+      flex: 1 1 100%;
+    }
+
     .corp-admin-shell .panel-table td[data-label="Action"] .panel-form-row {
       flex-direction: column;
       align-items: stretch;
@@ -346,6 +393,15 @@
     .corp-admin-shell .panel-table td[data-label="Action"] .panel-select,
     .corp-admin-shell .panel-table td[data-label="Action"] .panel-btn,
     .corp-admin-shell .panel-table td[data-label="Action"] .panel-link {
+      width: 100%;
+    }
+
+    .corp-admin-shell .status-form-tight {
+      flex-wrap: wrap;
+    }
+
+    .corp-admin-shell .status-form-tight .panel-select {
+      min-width: 0;
       width: 100%;
     }
 
@@ -443,7 +499,7 @@
 @endif
   @if($filters['project_action'] !== 'create')
   <div class="panel-sticky-filters">
-    <form method="get" class="panel-form-row">
+    <form id="project-filter-form" method="get" class="panel-form-row">
       <input type="hidden" name="project_view" value="{{ $filters['project_view'] }}">
       <input type="hidden" name="project_action" value="{{ $filters['project_action'] }}">
       <select class="panel-select" name="project_scope">
@@ -457,12 +513,11 @@
         <option value="{{ $status }}" @selected($filters['project_status'] === $status)>{{ ucfirst($status) }}</option>
         @endforeach
       </select>
-      <input class="panel-input" type="text" name="project_search" value="{{ $filters['project_search'] }}" placeholder="Search title/service/address/client">
-      <button class="panel-btn panel-btn-primary" type="submit">Filter</button>
-      <a class="panel-link" href="{{ route('admin.projects.index') }}">Clear</a>
     </form>
-    <div class="panel-form-row row-no-margin">
-      <a class="panel-btn panel-btn-primary" href="{{ route('admin.projects.index', array_merge(request()->query(), ['project_view' => 'table'])) }}">Table View</a>
+    <div class="panel-form-row row-no-margin project-filter-action-row">
+      <input class="panel-input project-filter-search" form="project-filter-form" type="text" name="project_search" value="{{ $filters['project_search'] }}" placeholder="Search title/service/address/client">
+      <button class="panel-btn panel-btn-primary" form="project-filter-form" type="submit">Filter</button>
+      <a class="panel-link" href="{{ route('admin.projects.index') }}">Clear</a>
       <a class="panel-btn" href="{{ route('admin.media-delivery.index') }}">Open Media Delivery</a>
     </div>
   </div>
@@ -546,6 +601,8 @@
 
   
 @endsection
+
+
 
 
 

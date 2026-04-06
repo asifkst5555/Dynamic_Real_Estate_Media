@@ -18,6 +18,7 @@ class Client extends Model
         'email',
         'phone',
         'company',
+        'address',
         'status',
         'notes',
         'notify_portal',
@@ -62,5 +63,15 @@ class Client extends Model
     public function bookingRequests(): HasMany
     {
         return $this->hasMany(BookingRequest::class);
+    }
+
+    public function isProtectedDemoClient(): bool
+    {
+        $email = strtolower(trim((string) $this->email));
+        if ($email !== '' && in_array($email, User::protectedDemoEmails(), true)) {
+            return true;
+        }
+
+        return $this->user !== null && $this->user->isProtectedDemoUser();
     }
 }

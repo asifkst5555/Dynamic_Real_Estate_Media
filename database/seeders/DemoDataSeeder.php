@@ -26,7 +26,7 @@ class DemoDataSeeder extends Seeder
     public function run(): void
     {
         $admin = User::query()->firstOrCreate(
-            ['email' => 'admin@maccento.com'],
+            ['email' => 'admin@example.test'],
             [
                 'name' => 'Admin',
                 'phone' => '+15140000001',
@@ -42,7 +42,7 @@ class DemoDataSeeder extends Seeder
         ])->save();
 
         $manager = User::query()->firstOrCreate(
-            ['email' => 'manager.demo@maccento.com'],
+            ['email' => 'manager.demo@example.test'],
             [
                 'name' => 'Demo Manager',
                 'phone' => '+15140000002',
@@ -58,7 +58,7 @@ class DemoDataSeeder extends Seeder
         ])->save();
 
         $photographer = User::query()->firstOrCreate(
-            ['email' => 'photographer.demo@maccento.com'],
+            ['email' => 'photographer.demo@example.test'],
             [
                 'name' => 'Demo Photographer',
                 'phone' => '+15140000003',
@@ -74,7 +74,7 @@ class DemoDataSeeder extends Seeder
         ])->save();
 
         $editor = User::query()->firstOrCreate(
-            ['email' => 'editor.demo@maccento.com'],
+            ['email' => 'editor.demo@example.test'],
             [
                 'name' => 'Demo Editor',
                 'phone' => '+15140000004',
@@ -92,19 +92,19 @@ class DemoDataSeeder extends Seeder
         $clientUsers = [
             [
                 'name' => 'Sarah Johnson',
-                'email' => 'client.sarah.demo@maccento.com',
+                'email' => 'client.sarah.demo@example.test',
                 'phone' => '+15140001001',
                 'role' => 'client',
             ],
             [
                 'name' => 'Liam Tremblay',
-                'email' => 'agent.liam.demo@maccento.com',
+                'email' => 'agent.liam.demo@example.test',
                 'phone' => '+15140001002',
                 'role' => 'agent',
             ],
             [
                 'name' => 'Nadia Roy',
-                'email' => 'client.nadia.demo@maccento.com',
+                'email' => 'client.nadia.demo@example.test',
                 'phone' => '+15140001003',
                 'role' => 'client',
             ],
@@ -153,13 +153,13 @@ class DemoDataSeeder extends Seeder
                     'phone' => '+15145551001',
                     'service_type' => 'photo,drone',
                     'property_type' => 'condo',
-                    'location' => 'Downtown Montreal',
+                    'location' => 'Central District',
                     'timeline' => 'this week',
                     'status' => 'new',
                     'score' => 55,
                 ],
                 'messages' => [
-                    ['role' => 'user', 'content' => 'Hi, I need condo photos and drone this week in Montreal.'],
+                    ['role' => 'user', 'content' => 'Hi, I need condo photos and drone this week in Metro Area.'],
                     ['role' => 'assistant', 'content' => 'Great, I can help with that. May I have your name and best contact?', 'metadata' => ['type' => 'follow_up', 'field' => 'name']],
                 ],
             ],
@@ -173,13 +173,13 @@ class DemoDataSeeder extends Seeder
                     'phone' => '+15145551002',
                     'service_type' => 'video,photo',
                     'property_type' => 'home',
-                    'location' => 'Laval',
+                    'location' => 'North District',
                     'timeline' => 'next week',
                     'status' => 'qualified',
                     'score' => 78,
                 ],
                 'messages' => [
-                    ['role' => 'user', 'content' => 'Bonjour, je veux photo et video pour une maison a Laval la semaine prochaine.'],
+                    ['role' => 'user', 'content' => 'Bonjour, je veux photo et video pour une maison a North District la semaine prochaine.'],
                     ['role' => 'assistant', 'content' => 'Parfait. Je peux preparer une proposition et vous aider a reserver rapidement.', 'metadata' => ['type' => 'confirmation_request']],
                 ],
             ],
@@ -193,7 +193,7 @@ class DemoDataSeeder extends Seeder
                     'phone' => '+15145551003',
                     'service_type' => 'photo,video,drone',
                     'property_type' => 'home',
-                    'location' => 'West Island',
+                    'location' => 'West District',
                     'timeline' => 'asap',
                     'status' => 'contacted',
                     'score' => 85,
@@ -361,7 +361,7 @@ class DemoDataSeeder extends Seeder
                     'quote_build_id' => $spec['quote']->id,
                     'created_by' => $admin->id,
                     'service_type' => $spec['service'],
-                    'property_address' => 'Montreal Area - Demo Address #' . ($i + 1),
+                    'property_address' => 'Demo Address #' . ($i + 1),
                     'scheduled_at' => Carbon::now()->subDays(2 - $i),
                     'due_at' => Carbon::now()->addDays($i - 1),
                     'status' => $spec['status'],
@@ -437,7 +437,7 @@ class DemoDataSeeder extends Seeder
                     'company' => 'Demo Agency ' . ($i + 1),
                     'phone' => '+1514666000' . $i,
                     'service' => $i % 2 === 0 ? 'photography' : 'photo,video',
-                    'region' => 'Montreal',
+                    'region' => 'Metro Area',
                     'message' => 'Demo form submission for CRM list view.',
                     'status' => $status,
                     'source' => 'website',
@@ -480,7 +480,7 @@ class DemoDataSeeder extends Seeder
         $extraRequestStatus = ['new', 'accepted', 'in_progress', 'completed', 'closed'];
         $extraServices = ['photo', 'photo,drone', 'photo,video', 'video,drone', 'photo,video,drone'];
         $extraProperty = ['condo', 'home', 'rental', 'chalet', 'other'];
-        $extraLocations = ['Montreal', 'Laval', 'Longueuil', 'Brossard', 'West Island'];
+        $extraLocations = ['Metro Area', 'North District', 'East District', 'South District', 'West District'];
         $extraNames = ['Olivia Carter', 'Noah Singh', 'Emma Wilson', 'Lucas Gagnon', 'Mia Lopez', 'Ethan Patel', 'Sofia Roy', 'Jacob Martin', 'Ava Chen', 'Liam Scott'];
 
         $extraLeads = [];
@@ -795,11 +795,12 @@ class DemoDataSeeder extends Seeder
         if (app()->runningInConsole()) {
             $this->command?->info('Demo data seeded successfully.');
             $this->command?->info('Demo login:');
-            $this->command?->line('Admin: admin@maccento.com / admin@1234');
-            $this->command?->line('Manager: manager.demo@maccento.com / demo@1234');
-            $this->command?->line('Photographer: photographer.demo@maccento.com / demo@1234');
-            $this->command?->line('Editor: editor.demo@maccento.com / demo@1234');
-            $this->command?->line('Client: client.sarah.demo@maccento.com / demo@1234');
+            $this->command?->line('Admin: admin@example.test / admin@1234');
+            $this->command?->line('Manager: manager.demo@example.test / demo@1234');
+            $this->command?->line('Photographer: photographer.demo@example.test / demo@1234');
+            $this->command?->line('Editor: editor.demo@example.test / demo@1234');
+            $this->command?->line('Client: client.sarah.demo@example.test / demo@1234');
         }
     }
 }
+

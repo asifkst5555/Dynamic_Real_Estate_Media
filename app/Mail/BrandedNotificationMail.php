@@ -53,9 +53,8 @@ class BrandedNotificationMail extends Mailable
                 'ctaLabel' => $this->ctaLabel,
                 'ctaUrl' => $this->ctaUrl,
                 'footerNote' => $this->footerNote,
-                'brandName' => (string) config('app.name', 'Maccento'),
+                'brandName' => (string) config('app.name', 'Dynamic Real Estate Media'),
                 'brandLogoUrl' => $this->resolveBrandLogoUrl(),
-                'brandLogoPath' => $this->resolveBrandLogoPath(),
             ]);
 
         if ($this->replyToAddress !== null && trim($this->replyToAddress) !== '') {
@@ -97,23 +96,44 @@ class BrandedNotificationMail extends Mailable
         return $mail;
     }
 
-    private function resolveBrandLogoUrl(): string
+    private function resolveBrandLogoUrl(): ?string
     {
-        $appUrl = trim((string) config('app.url', ''));
-        $fallbackBase = trim((string) config('maccento_bot.company.website_url', 'https://maccento.ca'));
-        $baseUrl = $this->isLocalUrl($appUrl) ? $fallbackBase : $appUrl;
-
-        if ($baseUrl === '') {
-            $baseUrl = 'https://maccento.ca';
+        $logoPath = $this->resolveEmailLogoAssetPath();
+        if ($logoPath === null) {
+            return null;
         }
 
-        return rtrim($baseUrl, '/') . '/assets/media/logo-footer.png';
+        $appUrl = trim((string) config('app.url', ''));
+        $fallbackBase = trim((string) config('branding.company.website_url', config('app.url', '')));
+        $baseUrl = $this->isLocalUrl($appUrl) ? $fallbackBase : $appUrl;
+
+        if ($this->isLocalUrl($baseUrl)) {
+            return null;
+        }
+
+        return rtrim($baseUrl, '/') . '/' . ltrim($logoPath, '/');
     }
 
-    private function resolveBrandLogoPath(): ?string
+    private function resolveEmailLogoAssetPath(): ?string
     {
-        $publicPath = public_path('assets/media/logo-footer.png');
-        return is_file($publicPath) ? $publicPath : null;
+        $candidates = array_filter([
+            (string) config('branding.assets.email_logo', ''),
+            (string) config('branding.assets.logo', ''),
+        ]);
+
+        foreach ($candidates as $relativePath) {
+            $absolutePath = public_path($relativePath);
+            if (!is_file($absolutePath)) {
+                continue;
+            }
+
+            $extension = strtolower((string) pathinfo($absolutePath, PATHINFO_EXTENSION));
+            if (in_array($extension, ['png', 'jpg', 'jpeg', 'gif'], true)) {
+                return $relativePath;
+            }
+        }
+
+        return null;
     }
 
     private function isLocalUrl(string $url): bool

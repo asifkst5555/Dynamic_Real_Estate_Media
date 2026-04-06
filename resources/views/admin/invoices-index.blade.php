@@ -127,6 +127,31 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 10px;
+  }  .corp-admin-shell .invoice-filter-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .corp-admin-shell .invoice-filter-fields {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .corp-admin-shell .invoice-filter-fields .panel-input,
+  .corp-admin-shell .invoice-filter-fields .panel-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .corp-admin-shell .invoice-filter-row .panel-btn,
+  .corp-admin-shell .invoice-filter-row .panel-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   .corp-admin-shell .status-form-tight {
@@ -300,6 +325,25 @@
       position: static;
     }
   }
+
+  @media (max-width: 640px) {
+    .corp-admin-shell .invoice-filter-row {
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+
+    .corp-admin-shell .invoice-filter-fields {
+      flex: 1 1 100%;
+      width: 100%;
+      grid-template-columns: 1fr;
+    }
+
+    .corp-admin-shell .invoice-filter-row .panel-btn,
+    .corp-admin-shell .invoice-filter-row .panel-link {
+      flex: 1 1 100%;
+      width: 100%;
+    }
+  }
 </style>
 <div class="corp-admin-shell">
 <section class="panel-grid panel-grid-kpi">
@@ -342,22 +386,24 @@
   @endif
 
   <div class="panel-sticky-filters">
-    <form method="get" class="panel-form-row">
+    <form method="get" class="panel-form-row invoice-filter-row">
       @if(!empty($filters['invoice_project']))
       <input type="hidden" name="invoice_project" value="{{ $filters['invoice_project'] }}">
       @endif
-      <input class="panel-input" type="text" name="invoice_search" placeholder="Search invoice/client/project" value="{{ $filters['invoice_search'] }}">
-      <select class="panel-select" name="invoice_status">
-        <option value="">All invoices</option>
-        <option value="paid" @selected($filters['invoice_status'] === 'paid')>Paid</option>
-        <option value="unpaid" @selected($filters['invoice_status'] === 'unpaid')>Unpaid</option>
-        <option value="draft" @selected($filters['invoice_status'] === 'draft')>Draft</option>
-        <option value="sent" @selected($filters['invoice_status'] === 'sent')>Sent</option>
-        <option value="partial" @selected($filters['invoice_status'] === 'partial')>Partial</option>
-        <option value="overdue" @selected($filters['invoice_status'] === 'overdue')>Overdue</option>
-      </select>
+      <div class="invoice-filter-fields">
+        <input class="panel-input" type="text" name="invoice_search" placeholder="Search invoice/client/project" value="{{ $filters['invoice_search'] }}">
+        <select class="panel-select" name="invoice_status">
+          <option value="">All invoices</option>
+          <option value="paid" @selected($filters['invoice_status'] === 'paid')>Paid</option>
+          <option value="unpaid" @selected($filters['invoice_status'] === 'unpaid')>Unpaid</option>
+          <option value="draft" @selected($filters['invoice_status'] === 'draft')>Draft</option>
+          <option value="sent" @selected($filters['invoice_status'] === 'sent')>Sent</option>
+          <option value="partial" @selected($filters['invoice_status'] === 'partial')>Partial</option>
+          <option value="overdue" @selected($filters['invoice_status'] === 'overdue')>Overdue</option>
+        </select>
+      </div>
       <button class="panel-btn panel-btn-primary" type="submit">Filter</button>
-      <a class="panel-link" href="{{ route('admin.invoices.index') }}">Clear</a>
+      <a class="panel-link" href="{{ route('admin.invoices.index', array_filter(['invoice_project' => $filters['invoice_project'] ?: null])) }}">Clear</a>
     </form>
   </div>
 
@@ -458,4 +504,6 @@
 
 </div>
 @endsection
+
+
 

@@ -99,11 +99,11 @@
       <div class="panel-form-row">
         <label>
           <span>CC (comma separated)</span>
-          <input class="panel-input" type="text" name="cc" value="{{ old('cc') }}" placeholder="team@maccento.ca, ops@maccento.ca">
+          <input class="panel-input" type="text" name="cc" value="{{ old('cc') }}" placeholder="team@example.com, ops@example.com">
         </label>
         <label>
           <span>BCC (comma separated)</span>
-          <input class="panel-input" type="text" name="bcc" value="{{ old('bcc') }}" placeholder="archive@maccento.ca">
+          <input class="panel-input" type="text" name="bcc" value="{{ old('bcc') }}" placeholder="archive@example.com">
         </label>
       </div>
 
@@ -403,3 +403,4 @@
   }
 </style>
 @endsection
+

@@ -105,7 +105,7 @@ class LeadExtractionService
         }
 
         $candidate = trim($text);
-        if ($candidate === '' || strlen($candidate) < 4 || strlen($candidate) > 60) {
+        if ($candidate === '' || strlen($candidate) < 2 || strlen($candidate) > 60) {
             return null;
         }
 
@@ -117,15 +117,16 @@ class LeadExtractionService
             return null;
         }
 
-        if (preg_match('/^[A-Za-z][A-Za-z\s\'\-]{2,59}$/', $candidate) !== 1) {
+        if (preg_match('/^[A-Za-z][A-Za-z\s\'\-]{1,59}$/', $candidate) !== 1) {
             return null;
         }
 
         $parts = preg_split('/\s+/', $candidate) ?: [];
-        if (count($parts) < 2 || count($parts) > 4) {
+        if (count($parts) < 1 || count($parts) > 4) {
             return null;
         }
 
         return ucwords(strtolower($candidate));
     }
 }
+

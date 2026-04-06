@@ -12,4 +12,5 @@
 {{ $ctaLabel }}: {{ $ctaUrl }}
 
 @endif
-{{ $footerNote ?: "Best regards,\nAlessio Battista\nMaccento Real Estate Media" }}
+{{ $footerNote ?: "Best regards,\nClient Success Team\nDynamic Real Estate Media" }}
+

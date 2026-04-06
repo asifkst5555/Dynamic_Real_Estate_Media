@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-class MaccentoKnowledgeService
+class BrandKnowledgeService
 {
     public function contextText(): string
     {
@@ -11,12 +11,12 @@ class MaccentoKnowledgeService
 
     public function websiteContextText(): string
     {
-        $config = config('maccento_bot');
-        $knowledge = config('maccento_knowledge.website', []);
+        $config = config('branding');
+        $knowledge = config('product_knowledge.website', []);
         $packageConfig = config('package_builder');
 
-        $company = data_get($config, 'company.name', 'Maccento');
-        $location = data_get($config, 'company.location', 'Montreal');
+        $company = data_get($config, 'name', 'Dynamic Real Estate Media');
+        $serviceArea = data_get($config, 'service_area', 'your target market');
         $email = (string) data_get($config, 'company.email', '');
         $phone = (string) data_get($config, 'company.phone', '');
         $services = data_get($config, 'services', []);
@@ -25,9 +25,7 @@ class MaccentoKnowledgeService
         $objections = data_get($config, 'objections', []);
         $turnaroundPhotos = data_get($config, 'turnaround.photos', '24-48 hours');
         $turnaroundVideo = data_get($config, 'turnaround.video', '72 hours');
-        $positioning = data_get($config, 'company.positioning', '');
-        $idealClients = data_get($config, 'company.ideal_clients', []);
-        $brandPromises = data_get($config, 'company.brand_promises', []);
+        $positioning = data_get($config, 'positioning', '');
         $bookingGuidance = data_get($config, 'booking.guidance', []);
         $captureRequirements = data_get($config, 'booking.capture_requirements', []);
         $websiteTone = data_get($config, 'website_assistant.tone', '');
@@ -52,20 +50,16 @@ class MaccentoKnowledgeService
 
         $lines = [
             "Company: {$company}",
-            "Location: {$location}",
+            "Service area: {$serviceArea}",
             $email !== '' ? "Company email: {$email}" : null,
             $phone !== '' ? "Company phone: {$phone}" : null,
             $positioning !== '' ? "Positioning: {$positioning}" : null,
             'Services: ' . implode(', ', $services),
             "Turnaround: photos {$turnaroundPhotos}, video {$turnaroundVideo}",
-            'Language behavior: Reply in EN or FR based on user language. Keep tone premium, consultative, and concise.',
+            'Language behavior: Reply in EN or FR based on user language. Keep tone consultative and concise.',
             $websiteTone !== '' ? "Website assistant tone: {$websiteTone}" : null,
             'Packages (website cards):',
         ];
-
-        if (is_array($idealClients) && $idealClients !== []) {
-            $lines[] = 'Ideal clients: ' . implode(', ', $idealClients);
-        }
 
         if ($serviceAreaPrimary !== '') {
             $lines[] = 'Primary service area: ' . $serviceAreaPrimary;
@@ -73,10 +67,6 @@ class MaccentoKnowledgeService
 
         if ($serviceAreaSpecialCases !== '') {
             $lines[] = 'Service area special case rule: ' . $serviceAreaSpecialCases;
-        }
-
-        if (is_array($brandPromises) && $brandPromises !== []) {
-            $lines[] = 'Brand promises: ' . implode(' | ', $brandPromises);
         }
 
         if (is_array($captureRequirements) && $captureRequirements !== []) {
@@ -192,14 +182,13 @@ class MaccentoKnowledgeService
 
     public function adminContextText(): string
     {
-        $config = config('maccento_bot');
-        $knowledge = config('maccento_knowledge.admin', []);
-        $company = data_get($config, 'company.name', 'Maccento');
-        $location = data_get($config, 'company.location', 'Montreal');
+        $config = config('branding');
+        $knowledge = config('product_knowledge.admin', []);
+        $company = data_get($config, 'name', 'Dynamic Real Estate Media');
+        $serviceArea = data_get($config, 'service_area', 'your target market');
         $email = (string) data_get($config, 'company.email', '');
         $phone = (string) data_get($config, 'company.phone', '');
-        $positioning = data_get($config, 'company.positioning', '');
-        $brandPromises = data_get($config, 'company.brand_promises', []);
+        $positioning = data_get($config, 'positioning', '');
         $modules = data_get($config, 'admin_assistant.modules', []);
         $roleRules = data_get($config, 'admin_assistant.role_rules', []);
         $rules = data_get($config, 'admin_assistant.rules', []);
@@ -216,16 +205,12 @@ class MaccentoKnowledgeService
 
         $lines = [
             "Company: {$company}",
-            "Location: {$location}",
+            "Service area: {$serviceArea}",
             $email !== '' ? "Company email: {$email}" : null,
             $phone !== '' ? "Company phone: {$phone}" : null,
             $positioning !== '' ? "Positioning: {$positioning}" : null,
             $tone !== '' ? "Admin assistant tone: {$tone}" : null,
         ];
-
-        if (is_array($brandPromises) && $brandPromises !== []) {
-            $lines[] = 'Company promises: ' . implode(' | ', $brandPromises);
-        }
 
         if (is_array($systemSummary) && $systemSummary !== []) {
             $lines[] = 'System summary:';

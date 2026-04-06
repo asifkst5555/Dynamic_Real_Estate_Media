@@ -136,8 +136,25 @@
       </div>
     </div>
 
+    <div class="panel-stack">
+      <h3 class="panel-section-title" style="margin: 0;">Web Search</h3>
+      <label class="panel-inline-check" style="margin-top: 0.25rem;">
+        <input type="hidden" name="web_search_enabled" value="0">
+        <input type="checkbox" name="web_search_enabled" value="1" @checked((bool) $settings->web_search_enabled)>
+        Enable live web search for current or web-dependent AI questions
+      </label>
+      <div class="panel-form-row">
+        <input class="panel-input" type="text" name="web_search_provider" value="{{ $settings->web_search_provider ?: 'tavily' }}" placeholder="Provider (tavily)">
+        <input class="panel-input" type="text" name="web_search_api_key" value="{{ $settings->web_search_api_key }}" placeholder="Web search API key">
+      </div>
+      <div class="panel-form-row">
+        <input class="panel-input" type="text" name="web_search_base_url" value="{{ $settings->web_search_base_url ?: 'https://api.tavily.com/search' }}" placeholder="Web search base URL">
+        <input class="panel-input" type="number" name="web_search_max_results" value="{{ $settings->web_search_max_results ?: 5 }}" min="1" max="8" placeholder="Max results">
+      </div>
+    </div>
     <div class="panel-form-row" style="justify-content: flex-end;">
       <button class="panel-btn panel-btn-primary" type="submit">{{ $submitLabel ?? 'Save API Settings' }}</button>
     </div>
   </div>
 </form>
+

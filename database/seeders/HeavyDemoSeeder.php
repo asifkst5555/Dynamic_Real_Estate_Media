@@ -24,9 +24,9 @@ class HeavyDemoSeeder extends Seeder
         // Keep medium profile intact, then extend with higher-volume records.
         $this->call([DemoDataSeeder::class]);
 
-        $admin = User::query()->where('email', 'admin@maccento.com')->first();
-        $manager = User::query()->where('email', 'manager.demo@maccento.com')->first() ?? $admin;
-        $photographer = User::query()->where('email', 'photographer.demo@maccento.com')->first() ?? $admin;
+        $admin = User::query()->where('email', 'admin@example.test')->first();
+        $manager = User::query()->where('email', 'manager.demo@example.test')->first() ?? $admin;
+        $photographer = User::query()->where('email', 'photographer.demo@example.test')->first() ?? $admin;
 
         if (!$admin) {
             return;
@@ -39,7 +39,7 @@ class HeavyDemoSeeder extends Seeder
 
         $servicesPool = ['photo', 'photo,drone', 'photo,video', 'video,drone', 'photo,video,drone'];
         $propertyPool = ['condo', 'home', 'rental', 'chalet', 'other'];
-        $locationPool = ['Montreal', 'Laval', 'Longueuil', 'Brossard', 'West Island', 'Boucherville'];
+        $locationPool = ['Metro Area', 'North District', 'East District', 'South District', 'West District', 'Harbor District'];
         $leadStatuses = ['new', 'qualified', 'contacted', 'won', 'lost', 'nurturing'];
         $quoteStatuses = ['new', 'reviewed', 'contacted', 'booked', 'lost'];
         $projectStatuses = ['accepted', 'shooting', 'editing', 'complete'];
@@ -244,4 +244,5 @@ class HeavyDemoSeeder extends Seeder
         }
     }
 }
+
 

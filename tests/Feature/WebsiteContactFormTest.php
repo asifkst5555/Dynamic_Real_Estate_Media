@@ -24,7 +24,7 @@ class WebsiteContactFormTest extends TestCase
             'name' => 'Contact Lead',
             'email' => 'contact@example.com',
             'services' => ['Photography', 'Drone', 'Photography', '  Drone  ', 'Videography'],
-            'region' => 'Montreal',
+            'region' => 'Metro Area',
             'message' => 'Need media support for a new listing.',
             'source' => 'website_contact_form_submission',
             'page_url' => 'https://example.com/contact',
@@ -45,3 +45,4 @@ class WebsiteContactFormTest extends TestCase
         $this->assertSame('Photography,Drone,Videography', $submission->service);
     }
 }
+

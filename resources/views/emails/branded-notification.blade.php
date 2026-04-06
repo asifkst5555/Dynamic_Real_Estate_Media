@@ -15,13 +15,11 @@
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td align="left" style="vertical-align:middle;">
-                    @php
-                      $logoSrc = $brandLogoUrl;
-                      if (!empty($brandLogoPath) && isset($message)) {
-                        $logoSrc = $message->embed($brandLogoPath);
-                      }
-                    @endphp
-                    <img src="{{ $logoSrc }}" alt="{{ $brandName }}" style="height:25px; width:auto; display:block;" />
+                    @if(!empty($brandLogoUrl))
+                    <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" style="height:28px; width:auto; display:block; border:0; outline:none; text-decoration:none;" />
+                    @else
+                    <span style="display:inline-block; font-size:22px; line-height:1.2; font-weight:800; color:#ffffff; letter-spacing:0.2px;">{{ $brandName }}</span>
+                    @endif
                   </td>
                 </tr>
               </table>
@@ -55,7 +53,7 @@
           <tr>
             <td style="padding:16px 24px 22px; background:#f8fbff; border-top:1px solid #e0e9f6;">
               <p style="margin:0; font-size:12px; line-height:1.5; color:#56708f;">
-                {!! nl2br(e($footerNote ?: "Best regards,\nAlessio Battista\nMaccento Real Estate Media")) !!}
+                {!! nl2br(e($footerNote ?: "Best regards,\nClient Success Team\nDynamic Real Estate Media")) !!}
               </p>
             </td>
           </tr>

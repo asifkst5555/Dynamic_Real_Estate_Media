@@ -70,6 +70,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/admin/invoices', [DashboardController::class, 'adminInvoicesIndex'])->name('admin.invoices.index');
         Route::get('/admin/clients', [DashboardController::class, 'adminClientsIndex'])->name('admin.clients.index');
         Route::get('/admin/clients/{client}', [DashboardController::class, 'adminClientShow'])->name('admin.clients.show');
+        Route::post('/admin/clients/{client}/update', [DashboardController::class, 'adminClientUpdate'])->name('admin.clients.update');
         Route::get('/admin/booking-requests', [DashboardController::class, 'adminBookingRequestsIndex'])->name('admin.booking-requests.index');
         Route::get('/admin/service-requests', [DashboardController::class, 'adminServiceRequestsIndex'])->name('admin.service-requests.index');
         Route::get('/admin/request-audit-log', [DashboardController::class, 'adminRequestEditLogsIndex'])->name('admin.request-edit-logs.index');
@@ -148,14 +149,16 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('role:admin,owner')->group(function (): void {
         Route::get('/admin/users', [DashboardController::class, 'adminUsersIndex'])->name('admin.users.index');
+        Route::get('/admin/users/{user}', [DashboardController::class, 'adminUserShow'])->name('admin.users.show');
         Route::post('/admin/users', [DashboardController::class, 'adminUserStore'])->name('admin.users.store');
+        Route::post('/admin/users/{user}/update', [DashboardController::class, 'adminUserUpdate'])->name('admin.users.update');
         Route::post('/admin/users/{user}/delete', [DashboardController::class, 'adminUserDestroy'])->name('admin.users.delete');
         Route::post('/admin/clients', [DashboardController::class, 'adminClientStore'])->name('admin.clients.store');
         Route::post('/admin/clients/{client}/delete', [DashboardController::class, 'adminClientDestroy'])->name('admin.clients.delete');
         Route::post('/admin/projects/{project}/delete', [DashboardController::class, 'adminProjectDestroy'])->name('admin.projects.delete');
     });
 
-    Route::middleware('role:user,client,agent')->group(function (): void {
+    Route::middleware(['role:user,client,agent', 'portal.client'])->group(function (): void {
         Route::get('/user/dashboard', [DashboardController::class, 'userDashboard'])->name('user.dashboard');
         Route::get('/user/projects', [DashboardController::class, 'userProjectsIndex'])->name('user.projects.index');
         Route::get('/user/projects/{project}', [DashboardController::class, 'userProjectShow'])->name('user.projects.show');
@@ -199,6 +202,8 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::post('/logout', [AuthOtpController::class, 'logout'])->middleware('auth')->name('logout');
+
+
 
 
 

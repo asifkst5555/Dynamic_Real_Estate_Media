@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\DemoAccountProvisioner;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use PDO;
@@ -32,7 +33,12 @@ class DatabaseRestore extends Command
         $driver = (string) config("database.connections.{$connection}.driver");
 
         if ($driver === 'sqlite') {
-            return $this->restoreSqlite($connection, $path);
+            $result = $this->restoreSqlite($connection, $path);
+            if ($result === self::SUCCESS) {
+                app(DemoAccountProvisioner::class)->ensure();
+            }
+
+            return $result;
         }
 
         if ($driver !== 'mysql') {
@@ -40,7 +46,12 @@ class DatabaseRestore extends Command
             return self::FAILURE;
         }
 
-        return $this->restoreMysql($connection, $path);
+        $result = $this->restoreMysql($connection, $path);
+        if ($result === self::SUCCESS) {
+            app(DemoAccountProvisioner::class)->ensure();
+        }
+
+        return $result;
     }
 
     private function restoreSqlite(string $connection, string $path): int
@@ -131,9 +142,12 @@ class DatabaseRestore extends Command
             return self::FAILURE;
         }
 
+        $transactionStarted = false;
+
         try {
             $pdo->exec('SET foreign_key_checks = 0;');
             $pdo->beginTransaction();
+            $transactionStarted = true;
 
             $handle = fopen($backupPath, 'r');
             if ($handle === false) {
@@ -189,10 +203,13 @@ class DatabaseRestore extends Command
             }
 
             fclose($handle);
-            $pdo->commit();
+            if ($transactionStarted) {
+                $pdo->commit();
+                $transactionStarted = false;
+            }
             $pdo->exec('SET foreign_key_checks = 1;');
         } catch (PDOException $exception) {
-            if ($pdo->inTransaction()) {
+            if ($transactionStarted && $pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             $this->error('PHP restore failed while executing SQL.');

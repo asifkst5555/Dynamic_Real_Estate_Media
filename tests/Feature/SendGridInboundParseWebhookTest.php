@@ -77,7 +77,7 @@ class SendGridInboundParseWebhookTest extends TestCase
         $response = $this->postJson('/api/webhooks/sendgrid/inbound?token=test-inbound-token', [
             'from' => 'bob@example.com',
             'subject' => 'Re: Thanks',
-            'headers' => "In-Reply-To: <crm-p{$project->id}-log99@maccento.mail>\nReferences: <crm-p{$project->id}-log99@maccento.mail>",
+            'headers' => "In-Reply-To: <crm-p{$project->id}-log99@crm.mail>\nReferences: <crm-p{$project->id}-log99@crm.mail>",
             'text' => 'Looks good, thank you!',
         ]);
 
@@ -187,3 +187,4 @@ class SendGridInboundParseWebhookTest extends TestCase
         ]);
     }
 }
+

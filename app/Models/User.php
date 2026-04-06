@@ -69,4 +69,19 @@ class User extends Authenticatable
     {
         return $this->hasMany(ClientProjectComment::class);
     }
+
+    public static function protectedDemoEmails(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn ($email): string => strtolower(trim((string) $email)),
+            (array) config('demo.protected_emails', [])
+        )));
+    }
+
+    public function isProtectedDemoUser(): bool
+    {
+        $email = strtolower(trim((string) $this->email));
+
+        return $email !== '' && in_array($email, self::protectedDemoEmails(), true);
+    }
 }

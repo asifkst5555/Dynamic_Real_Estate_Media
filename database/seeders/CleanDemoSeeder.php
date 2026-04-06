@@ -23,7 +23,7 @@ class CleanDemoSeeder extends Seeder
     public function run(): void
     {
         $admin = User::query()->firstOrCreate(
-            ['email' => 'admin@maccento.com'],
+            ['email' => 'admin@example.test'],
             [
                 'name' => 'Admin',
                 'phone' => '+15140000001',
@@ -39,7 +39,7 @@ class CleanDemoSeeder extends Seeder
         ])->save();
 
         $clientUser = User::query()->firstOrCreate(
-            ['email' => 'client.demo@maccento.com'],
+            ['email' => 'client.demo@example.test'],
             [
                 'name' => 'Demo Client',
                 'phone' => '+15145550001',
@@ -55,7 +55,7 @@ class CleanDemoSeeder extends Seeder
         ])->save();
 
         $client = Client::query()->firstOrCreate(
-            ['email' => 'client.demo@maccento.com'],
+            ['email' => 'client.demo@example.test'],
             [
                 'user_id' => $clientUser->id,
                 'created_by' => $admin->id,
@@ -86,7 +86,7 @@ class CleanDemoSeeder extends Seeder
                 'phone' => '+15147770001',
                 'service_type' => 'photo,drone',
                 'property_type' => 'condo',
-                'location' => 'Montreal',
+                'location' => 'Metro Area',
                 'timeline' => 'this week',
                 'score' => 65,
                 'status' => 'new',
@@ -182,7 +182,7 @@ class CleanDemoSeeder extends Seeder
                 'quote_build_id' => $quote->id,
                 'created_by' => $admin->id,
                 'service_type' => 'photo,drone',
-                'property_address' => 'Montreal - Demo Location',
+                'property_address' => 'Demo Location',
                 'scheduled_at' => now()->addDay(),
                 'due_at' => now()->addDays(3),
                 'status' => 'accepted',
@@ -260,8 +260,9 @@ class CleanDemoSeeder extends Seeder
 
         if (app()->runningInConsole()) {
             $this->command?->info('Clean demo data seeded successfully.');
-            $this->command?->line('Admin: admin@maccento.com / admin@1234');
-            $this->command?->line('Client: client.demo@maccento.com / demo@1234');
+            $this->command?->line('Admin: admin@example.test / admin@1234');
+            $this->command?->line('Client: client.demo@example.test / demo@1234');
         }
     }
 }
+

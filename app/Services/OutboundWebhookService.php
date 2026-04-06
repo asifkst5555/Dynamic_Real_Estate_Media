@@ -55,10 +55,10 @@ class OutboundWebhookService
         try {
             $response = Http::timeout(10)
                 ->withHeaders(array_filter([
-                    'X-Maccento-Event' => $eventType,
-                    'X-Maccento-Timestamp' => $timestamp,
-                    'X-Maccento-Idempotency' => $idempotencyKey,
-                    'X-Maccento-Signature' => $signature,
+                    'X-CRM-Event' => $eventType,
+                    'X-CRM-Timestamp' => $timestamp,
+                    'X-CRM-Idempotency' => $idempotencyKey,
+                    'X-CRM-Signature' => $signature,
                 ]))
                 ->post($url, $body);
 
@@ -81,3 +81,6 @@ class OutboundWebhookService
         }
     }
 }
+
+
+

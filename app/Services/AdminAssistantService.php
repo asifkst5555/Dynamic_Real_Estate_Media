@@ -16,7 +16,10 @@ class AdminAssistantService
 
     public function __construct(
         private readonly AiProviderManager $aiProviderManager,
-        private readonly MaccentoKnowledgeService $knowledgeService,
+        private readonly BrandKnowledgeService $knowledgeService,
+        private readonly AdminAssistantContextService $assistantContextService,
+        private readonly AdminAssistantDeterministicResponder $deterministicResponder,
+        private readonly WebSearchService $webSearchService,
     ) {
     }
 
@@ -47,7 +50,7 @@ class AdminAssistantService
 
         $conversation->messages()->create([
             'role' => 'assistant',
-            'content' => 'I can help with CRM workflows, invoices, clients, media delivery, leads, and email center. Ask a direct question and I will keep the answer practical.',
+            'content' => 'I can help with CRM workflows, live CRM counts, invoices, clients, media delivery, leads, and web-backed help when enabled. Ask a direct question and I will keep the answer practical.',
             'metadata' => [
                 'type' => 'welcome',
             ],
@@ -69,7 +72,7 @@ class AdminAssistantService
 
         $conversation->messages()->create([
             'role' => 'assistant',
-            'content' => 'I can help with CRM workflows, invoices, clients, media delivery, leads, and email center. Ask a direct question and I will keep the answer practical.',
+            'content' => 'I can help with CRM workflows, live CRM counts, invoices, clients, media delivery, leads, and web-backed help when enabled. Ask a direct question and I will keep the answer practical.',
             'metadata' => [
                 'type' => 'welcome',
                 'reset' => true,
@@ -117,25 +120,38 @@ class AdminAssistantService
             ]),
         ])->save();
 
+        $deterministicAnswer = $this->deterministicResponder->answer($trimmedContent, $user, $pageContext);
+        $needsWebSearch = $this->webSearchService->shouldSearch($trimmedContent);
+        $webSearchContext = $needsWebSearch ? $this->webSearchService->buildContext($trimmedContent) : null;
         $provider = $this->aiProviderManager->provider();
-        $prompt = $this->buildPrompt($conversation, $user, $pageContext);
         $durationMs = 0;
         $usage = null;
 
-        try {
-            $start = microtime(true);
-            $usage = $provider->chat($prompt);
-            $durationMs = (int) ((microtime(true) - $start) * 1000);
-            $assistantContent = trim((string) ($usage['content'] ?? ''));
-        } catch (\Throwable $exception) {
-            report($exception);
-            $assistantContent = '';
+        if ($deterministicAnswer !== null && $webSearchContext === null) {
+            $assistantContent = $deterministicAnswer;
+        } else {
+            $prompt = $this->buildPrompt($conversation, $user, $pageContext, $webSearchContext, $deterministicAnswer);
+
+            try {
+                $start = microtime(true);
+                $usage = $provider->chat($prompt);
+                $durationMs = (int) ((microtime(true) - $start) * 1000);
+                $assistantContent = trim((string) ($usage['content'] ?? ''));
+            } catch (\Throwable $exception) {
+                report($exception);
+                $assistantContent = '';
+            }
+        }
+
+        if ($assistantContent === '' && $deterministicAnswer !== null) {
+            $assistantContent = $deterministicAnswer;
         }
 
         if ($assistantContent === '') {
             $assistantContent = $this->fallbackReply($pageContext);
         }
 
+        $providerName = $usage !== null ? $provider->name() : ($deterministicAnswer !== null ? 'local' : $provider->name());
         $assistantMessage = $conversation->messages()->create([
             'role' => 'assistant',
             'content' => Str::limit($assistantContent, 5000, ''),
@@ -145,7 +161,9 @@ class AdminAssistantService
             'latency_ms' => max($durationMs, (int) ($usage['duration_ms'] ?? 0)),
             'metadata' => [
                 'type' => 'admin_assistant_reply',
-                'provider' => $provider->name(),
+                'provider' => $providerName,
+                'deterministic' => $deterministicAnswer !== null,
+                'used_web_search' => $webSearchContext !== null,
             ],
         ]);
 
@@ -188,25 +206,40 @@ class AdminAssistantService
      * @param array{page_title?:string,current_path?:string,page_heading?:string} $pageContext
      * @return array<int,array{role:string,content:string}>
      */
-    private function buildPrompt(Conversation $conversation, User $user, array $pageContext): array
+    private function buildPrompt(Conversation $conversation, User $user, array $pageContext, ?string $webSearchContext = null, ?string $deterministicAnswer = null): array
     {
+        $crmSnapshot = $this->assistantContextService->snapshotText();
+        $webStatus = $this->webSearchService->enabled()
+            ? 'Web help is enabled for current, external, or documentation questions when the user asks for web or current information.'
+            : 'Web help is disabled right now, so say clearly when a question needs current internet information.';
+
         $messages = [[
             'role' => 'system',
             'content' => implode("\n\n", [
-                'You are the Maccento CRM internal admin assistant.',
+                'You are the internal admin assistant for this white-label CRM.',
                 'Audience: internal staff using the CRM panel.',
-                'Your job: explain workflows, suggest next steps, clarify where things live in the CRM, and answer operational questions in a concise professional tone.',
+                'Your job: explain workflows, answer questions about the CRM and business system, suggest next steps, clarify where things live in the CRM, and answer operational questions in a concise professional tone.',
+                'You DO have access to the live CRM snapshot included in this prompt. Use those numbers and named records directly when the user asks for counts, totals, status summaries, client names, invoice names, lead names, or workload snapshots.',
                 'Do not claim to have performed actions, changed data, sent emails, or edited records unless the user explicitly asks you to draft instructions only.',
-                'If the answer depends on live data you do not have, say what to check inside the CRM.',
+                'If names, invoice details, or record summaries are already present in the live snapshot, answer with them directly. Only send the user to check the CRM when the needed record detail is not in the snapshot.',
+                'If live web search context is provided, use it for current external information and cite source domains naturally in the reply.',
+                'For questions related to this CRM, the company workflow, configured modules, settings, or general how-to help, answer directly instead of refusing.',
+                'If the user asks a broad web/help question and web help is available, answer it briefly and tie it back to the CRM when relevant.',
+                'If the user asks a broad web/help question and web help is not available, say that current web lookup is not enabled and still answer any non-current guidance you can.',
+                'If a deterministic answer candidate is provided and it correctly answers the question, use it or improve it instead of refusing.',
                 'Prefer short answers with clear steps or bullets when helpful.',
-                'If the question is outside CRM operations or company services, say so plainly and redirect to the relevant CRM area only if appropriate.',
+                'If the question is outside CRM operations or company services, answer briefly when it is harmless general help, or redirect only if appropriate.',
                 'If a role is mentioned, respect role boundaries and only suggest actions available to that role.',
                 'Company, service, and CRM knowledge:' . "\n" . $this->knowledgeService->adminContextText(),
+                'Live CRM snapshot:' . "\n" . $crmSnapshot,
+                'Deterministic answer candidate:' . "\n" . ($deterministicAnswer ?? 'none'),
                 'Current admin context:' . "\n"
                     . 'Role: ' . strtolower((string) $user->role) . "\n"
                     . 'Page title: ' . $this->cleanPageValue($pageContext['page_title'] ?? null) . "\n"
                     . 'Page heading: ' . $this->cleanPageValue($pageContext['page_heading'] ?? null) . "\n"
-                    . 'Current path: ' . $this->cleanPageValue($pageContext['current_path'] ?? null),
+                    . 'Current path: ' . $this->cleanPageValue($pageContext['current_path'] ?? null) . "\n"
+                    . 'Web search status: ' . $webStatus . "\n"
+                    . 'Web search context: ' . ($webSearchContext ?? 'none'),
             ]),
         ]];
 
@@ -231,6 +264,7 @@ class AdminAssistantService
             'I could not reach the assistant model right now.',
             $heading !== 'Not provided' ? 'You are currently on: ' . $heading . '.' : null,
             'Try a more specific question such as:',
+            '- How many clients are in the CRM right now?',
             '- How do I update a project status?',
             '- Where can I check client invoices?',
             '- How does media delivery work for unpaid projects?',
@@ -249,3 +283,4 @@ class AdminAssistantService
         return $text !== '' ? Str::limit($text, 180, '') : 'Not provided';
     }
 }
+

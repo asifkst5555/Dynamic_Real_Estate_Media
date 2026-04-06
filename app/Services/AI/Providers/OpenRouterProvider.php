@@ -30,7 +30,7 @@ class OpenRouterProvider implements AiProvider
                 'Authorization' => 'Bearer ' . $this->apiKey,
                 'Content-Type' => 'application/json',
                 'HTTP-Referer' => (string) config('app.url', 'http://localhost'),
-                'X-Title' => (string) config('app.name', 'maccento'),
+                'X-Title' => (string) config('app.name', 'dynamic-real-estate-media'),
             ],
             'json' => [
                 'model' => $model,
@@ -61,3 +61,6 @@ class OpenRouterProvider implements AiProvider
         return 'openrouter';
     }
 }
+
+
+

@@ -3,8 +3,8 @@
 return [
     'website' => [
         'service_area' => [
-            'primary' => 'Greater Montreal',
-            'special_cases' => 'Special locations can be discussed case by case.',
+            'primary' => env('COMPANY_SERVICE_AREA', 'your target market'),
+            'special_cases' => 'Expanded coverage can be discussed case by case.',
         ],
         'booking_flow' => [
             'Visitors can start from the AI assistant, package builder, or contact form.',
@@ -20,8 +20,8 @@ return [
             'Photos are typically delivered in 24-48 hours.',
             'Video is typically delivered in around 72 hours.',
             'Drone capture depends on weather and safe flight conditions.',
-            'Fast turnaround is a brand promise, but timing still depends on scope and conditions.',
-            'Essential and Signature preset copy highlight 24-hour delivery in their marketing description.',
+            'Fast turnaround is a service promise, but timing still depends on scope and conditions.',
+            'Preset package descriptions may reference fast delivery where configured.',
             'Priority Editing exists as a paid add-on in the custom package builder.',
         ],
         'recommendations' => [

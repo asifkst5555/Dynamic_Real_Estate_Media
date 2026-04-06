@@ -20,6 +20,9 @@ class CrmReplyToResolver
         }
 
         $fallback = trim((string) env('MAIL_FROM_ADDRESS', ''));
-        return $fallback !== '' ? $fallback : 'crm@reply.maccento.ca';
+
+        return $fallback !== ''
+            ? $fallback
+            : (string) config('branding.company.reply_to', 'crm@example.com');
     }
 }

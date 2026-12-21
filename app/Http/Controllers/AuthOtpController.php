@@ -57,10 +57,7 @@ class AuthOtpController extends Controller
                         ->withInput($request->only('email'));
                 }
 
-                $normalizedRole = strtolower(trim((string) $user->role));
-                $internalRoles = ['admin', 'owner', 'manager', 'photographer', 'editor'];
-
-                return redirect()->route(in_array($normalizedRole, $internalRoles, true) ? 'admin.dashboard' : 'user.dashboard');
+                return redirect()->route($demoAccountProvisioner->targetRouteForRole($user->role));
             }
 
             if (User::query()->doesntExist()) {
@@ -83,6 +80,48 @@ class AuthOtpController extends Controller
         return back()
             ->withErrors(['email' => 'Invalid email or password.'])
             ->withInput($request->only('email'));
+    }
+
+    public function demoLogin(Request $request, DemoAccountProvisioner $demoAccountProvisioner): RedirectResponse
+    {
+        if (!config('demo.enabled')) {
+            abort(403, 'Demo mode is disabled.');
+        }
+
+        $allowedRoles = collect((array) config('demo.accounts', []))
+            ->pluck('role')
+            ->filter()
+            ->map(static fn ($role): string => strtolower(trim((string) $role)))
+            ->values()
+            ->all();
+
+        $validated = $request->validate([
+            'role' => ['required', 'string', 'in:' . implode(',', $allowedRoles)],
+        ]);
+
+        $role = strtolower(trim((string) $validated['role']));
+        $user = $demoAccountProvisioner->ensureRoleAccount($role);
+
+        if (!$user instanceof User) {
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Selected demo role is not available right now.']);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        if ($this->hasBlockedPortalAccess($user)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Your client portal account has been blocked. Please contact support.']);
+        }
+
+        return redirect()->route($demoAccountProvisioner->targetRouteForRole($user->role));
     }
 
     public function showRegister(): View

@@ -7592,90 +7592,628 @@ select.panel-input option,
     justify-content:center;
   }
 }
-.auth-card-signin-demo{
-    text-align:left;
-}
-.auth-demo-access{
-    margin-top:24px;
-    padding:22px;
-    border-radius:24px;
-    border:1px solid rgba(215,40,40,.14);
-    background:linear-gradient(180deg, rgba(255,247,247,.98) 0%, rgba(255,255,255,.98) 100%);
-    box-shadow:0 18px 42px rgba(15,23,42,.08);
-}
-.auth-demo-head{
-    display:grid;
-    gap:8px;
-    margin-bottom:16px;
-}
-.auth-demo-kicker{
+.glass-login-body{
+    --glass-red:#EF2028;
+    --glass-red-accent:#FF343B;
+    --glass-red-deep:#A90012;
+    --glass-bg:#101014;
+    --glass-panel:rgba(20, 15, 18, 0.78);
+    --glass-border:rgba(255, 65, 70, 0.75);
+    --glass-text:#FFFFFF;
+    --glass-text-secondary:#D0D0D5;
+    --glass-text-muted:#A5A5AE;
+    position:relative;
     margin:0;
-    color:#d92d20;
-    font-size:12px;
+    min-height:100dvh;
+    padding:clamp(14px, 2.4vh, 32px) clamp(14px, 2.6vw, 32px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--glass-bg);
+    color:var(--glass-text);
+    font-family:"Inter", "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow-x:clip;
+}
+.glass-sr-only{
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0, 0, 0, 0);
+    white-space:nowrap;
+    border:0;
+}
+.glass-login-backdrop{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    overflow:hidden;
+    pointer-events:none;
+    background:var(--glass-bg);
+}
+.glass-login-bg-img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center;
+    filter:blur(2.2px) brightness(1.06) saturate(1.12);
+    transform:scale(1.03);
+    display:block;
+}
+.glass-login-bg-scrim{
+    position:absolute;
+    inset:0;
+    background:
+        radial-gradient(ellipse at center, rgba(16, 16, 20, 0.08) 0%, rgba(16, 16, 20, 0.30) 68%, rgba(10, 8, 12, 0.48) 100%),
+        linear-gradient(180deg, rgba(16, 16, 20, 0.24) 0%, rgba(16, 16, 20, 0.16) 50%, rgba(16, 16, 20, 0.34) 100%);
+}
+.glass-login-stage{
+    position:relative;
+    z-index:1;
+    width:min(912px, 100%);
+    margin:0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+.glass-login-panel{
+    position:relative;
+    width:100%;
+    border-radius:32px;
+    padding:clamp(20px, 2.8vh, 30px) clamp(20px, 3.4vw, 44px) clamp(20px, 2.6vh, 28px);
+    background:
+        radial-gradient(120% 75% at 50% 0%, rgba(239, 32, 40, 0.22) 0%, rgba(20, 15, 18, 0) 56%),
+        radial-gradient(100% 70% at 50% 100%, rgba(169, 0, 18, 0.28) 0%, rgba(20, 15, 18, 0) 64%),
+        rgba(20, 15, 18, 0.72);
+    backdrop-filter:blur(16px) saturate(135%);
+    -webkit-backdrop-filter:blur(16px) saturate(135%);
+    border:1.5px solid rgba(255, 65, 70, 0.80);
+    box-shadow:
+        0 0 0 1px rgba(255, 52, 59, 0.22),
+        0 0 38px rgba(239, 32, 40, 0.32),
+        0 28px 68px rgba(0, 0, 0, 0.58),
+        inset 0 1px 0 rgba(255, 220, 220, 0.38),
+        inset 0 -1px 18px rgba(239, 32, 40, 0.16);
+    display:flex;
+    flex-direction:column;
+    gap:clamp(12px, 1.5vh, 17px);
+}
+.glass-login-panel::before{
+    content:"";
+    position:absolute;
+    top:-1px;
+    left:50%;
+    transform:translateX(-50%);
+    width:46%;
+    height:2px;
+    background:linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 235, 235, 0.92) 50%, rgba(255, 255, 255, 0) 100%);
+    filter:blur(0.4px);
+    pointer-events:none;
+}
+.glass-login-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+}
+.glass-login-brand{
+    display:inline-flex;
+    align-items:center;
+    gap:16px;
+    text-decoration:none;
+}
+.glass-login-logo{
+    height:clamp(34px, 4.2vh, 44px);
+    width:auto;
+    max-width:210px;
+    object-fit:contain;
+    filter:brightness(1.16) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.65));
+    display:block;
+}
+.glass-login-brand-sep{
+    width:1px;
+    height:26px;
+    background:rgba(255, 255, 255, 0.22);
+}
+.glass-login-back{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    color:var(--glass-text);
+    font-size:13.5px;
+    font-weight:500;
+    text-decoration:none;
+    padding:6px 10px;
+    border-radius:10px;
+    transition:color .18s ease, background-color .18s ease;
+}
+.glass-login-back:hover,
+.glass-login-back:focus-visible{
+    color:var(--glass-red-accent);
+    background:rgba(255, 255, 255, 0.06);
+}
+.glass-login-back-icon{
+    width:16px;
+    height:16px;
+    flex:0 0 auto;
+}
+.glass-login-hero{
+    text-align:center;
+    display:grid;
+    gap:5px;
+}
+.glass-login-title{
+    margin:0;
+    font-size:clamp(1.9rem, 3vw, 2.65rem);
+    line-height:1.08;
     font-weight:800;
-    letter-spacing:.18em;
-    text-transform:uppercase;
+    letter-spacing:-0.025em;
+    color:var(--glass-text);
 }
-.auth-demo-title{
+.glass-login-title-accent{
+    color:var(--glass-red);
+}
+.glass-login-subtitle{
     margin:0;
-    color:#111827;
-    font-size:24px;
-    line-height:1.1;
+    font-size:14.5px;
+    line-height:1.4 !important;
+    color:var(--glass-text-secondary);
 }
-.auth-demo-copy{
-    margin:0;
-    color:#5b6475;
-    font-size:14px;
-    line-height:1.7;
+.glass-login-alert{
+    width:min(620px, 100%);
+    margin:0 auto;
+    padding:10px 14px;
+    border-radius:12px;
+    font-size:13.5px;
+    font-weight:500;
+    text-align:center;
 }
-.auth-demo-grid{
-    display:grid;
-    grid-template-columns:repeat(2, minmax(0, 1fr));
-    gap:14px;
+.glass-login-alert-success{
+    background:rgba(16, 185, 129, 0.16);
+    border:1px solid rgba(52, 211, 153, 0.45);
+    color:#D1FAE5;
 }
-.auth-demo-card{
+.glass-login-alert-error{
+    background:rgba(239, 32, 40, 0.18);
+    border:1px solid rgba(255, 65, 70, 0.55);
+    color:#FECACA;
+}
+.glass-login-form{
+    width:min(620px, 100%);
+    margin:0 auto;
     display:grid;
     gap:12px;
-    padding:16px;
-    border-radius:18px;
-    border:1px solid rgba(17,24,39,.08);
-    background:#fff;
-    box-shadow:0 10px 24px rgba(15,23,42,.06);
 }
-.auth-demo-role{
+.glass-login-field{
+    position:relative;
+    display:flex;
+    align-items:center;
+}
+.glass-input-icon{
+    position:absolute;
+    left:16px;
+    width:18px;
+    height:18px;
+    color:var(--glass-text-secondary);
+    pointer-events:none;
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    width:max-content;
-    padding:6px 10px;
-    border-radius:999px;
-    background:rgba(217,45,32,.08);
-    color:#b42318;
-    font-size:12px;
-    font-weight:800;
-    letter-spacing:.08em;
-    text-transform:uppercase;
 }
-.auth-demo-line{
-    display:grid;
-    gap:4px;
+.glass-input-icon svg{
+    width:18px;
+    height:18px;
 }
-.auth-demo-line span{
-    color:#6b7280;
-    font-size:12px;
+.glass-login-input{
+    width:100%;
+    height:48px;
+    padding:0 16px 0 46px;
+    border-radius:12px;
+    border:1px solid rgba(255, 255, 255, 0.16);
+    background:rgba(255, 255, 255, 0.055);
+    color:var(--glass-text);
+    font-family:inherit;
+    font-size:14.5px;
+    transition:border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.glass-login-input-password{
+    padding-right:46px;
+}
+.glass-login-input::placeholder{
+    color:var(--glass-text-muted);
+}
+.glass-login-input:focus{
+    outline:none;
+    border-color:rgba(255, 52, 59, 0.85);
+    background:rgba(255, 255, 255, 0.085);
+    box-shadow:0 0 0 3px rgba(239, 32, 40, 0.22);
+}
+.glass-login-input:-webkit-autofill,
+.glass-login-input:-webkit-autofill:hover,
+.glass-login-input:-webkit-autofill:focus{
+    -webkit-text-fill-color:#FFFFFF;
+    transition:background-color 9999s ease-in-out 0s;
+    box-shadow:0 0 0 1000px rgba(28, 20, 24, 0.92) inset;
+}
+.glass-pw-toggle{
+    position:absolute;
+    right:10px;
+    width:34px;
+    height:34px;
+    border:0;
+    border-radius:8px;
+    background:transparent;
+    color:var(--glass-text-secondary);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:color .16s ease, background-color .16s ease;
+}
+.glass-pw-toggle:hover{
+    color:var(--glass-text);
+    background:rgba(255, 255, 255, 0.08);
+}
+.glass-pw-toggle svg{
+    width:18px;
+    height:18px;
+}
+.glass-login-options{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    padding:2px 2px 0;
+}
+.glass-remember-label{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-size:13.5px;
+    font-weight:500;
+    color:var(--glass-text);
+    cursor:pointer;
+    position:relative;
+    user-select:none;
+}
+.glass-remember-input{
+    position:absolute;
+    opacity:0;
+    width:18px;
+    height:18px;
+    margin:0;
+    cursor:pointer;
+}
+.glass-remember-box{
+    width:18px;
+    height:18px;
+    border-radius:5px;
+    border:1.5px solid rgba(255, 255, 255, 0.35);
+    background:rgba(255, 255, 255, 0.06);
+    color:#FFFFFF;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    transition:background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.glass-remember-box svg{
+    width:12px;
+    height:12px;
+    opacity:0;
+    transform:scale(0.8);
+    transition:opacity .14s ease, transform .14s ease;
+}
+.glass-remember-input:checked + .glass-remember-box{
+    background:var(--glass-red);
+    border-color:var(--glass-red);
+    box-shadow:0 0 10px rgba(239, 32, 40, 0.45);
+}
+.glass-remember-input:checked + .glass-remember-box svg{
+    opacity:1;
+    transform:scale(1);
+}
+.glass-remember-input:focus-visible + .glass-remember-box{
+    outline:2px solid var(--glass-red-accent);
+    outline-offset:2px;
+}
+.glass-forgot-link{
+    border:0;
+    padding:0;
+    background:transparent;
+    font-family:inherit;
+    font-size:13.5px;
+    font-weight:500;
+    color:var(--glass-red-accent);
+    text-decoration:none;
+    cursor:pointer;
+    transition:color .16s ease;
+}
+.glass-forgot-link:hover{
+    color:#FF6B70;
+    text-decoration:underline;
+}
+.glass-forgot-note{
+    padding:9px 12px;
+    border-radius:10px;
+    background:rgba(255, 255, 255, 0.06);
+    border:1px solid rgba(255, 65, 70, 0.35);
+    color:var(--glass-text-secondary);
+    font-size:12.5px;
+    line-height:1.45;
+    text-align:center;
+}
+.glass-submit-btn{
+    width:100%;
+    height:50px;
+    padding:0 18px;
+    border:0;
+    border-radius:14px;
+    background:linear-gradient(90deg, var(--glass-red-accent) 0%, var(--glass-red) 55%, var(--glass-red-deep) 100%);
+    color:var(--glass-text);
+    font-family:inherit;
+    font-size:16px;
     font-weight:700;
-    text-transform:uppercase;
-    letter-spacing:.08em;
+    display:grid;
+    grid-template-columns:22px 1fr 22px;
+    align-items:center;
+    cursor:pointer;
+    box-shadow:0 10px 26px rgba(239, 32, 40, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
 }
-.auth-demo-line strong{
-    color:#111827;
+.glass-submit-btn:hover:not(:disabled){
+    transform:translateY(-1px);
+    box-shadow:0 14px 30px rgba(255, 52, 59, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    filter:brightness(1.04);
+}
+.glass-submit-btn:disabled,
+.glass-submit-btn.is-loading{
+    opacity:0.72;
+    cursor:not-allowed;
+    transform:none;
+}
+.glass-submit-label{
+    text-align:center;
+}
+.glass-submit-arrow{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+}
+.glass-submit-arrow svg{
+    width:20px;
+    height:20px;
+}
+.glass-demo-section{
+    width:min(740px, 100%);
+    margin:2px auto 0;
+    display:grid;
+    gap:14px;
+}
+.glass-demo-divider{
+    display:flex;
+    align-items:center;
+    gap:14px;
+}
+.glass-demo-line{
+    flex:1;
+    height:1px;
+    background:rgba(255, 255, 255, 0.14);
+}
+.glass-demo-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 16px;
+    border-radius:999px;
+    border:1px solid rgba(255, 65, 70, 0.72);
+    background:rgba(20, 15, 18, 0.72);
+    box-shadow:0 0 18px rgba(239, 32, 40, 0.22);
+    color:var(--glass-text);
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
+}
+.glass-demo-pill svg{
+    width:14px;
+    height:14px;
+    color:var(--glass-text);
+}
+.glass-demo-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:12px;
+}
+.glass-demo-form{
+    margin:0;
+    display:flex;
+}
+.glass-demo-card{
+    width:100%;
+    height:100%;
+    padding:12px 15px;
+    border-radius:16px;
+    border:1px solid rgba(255, 255, 255, 0.14);
+    background:rgba(28, 22, 25, 0.62);
+    color:var(--glass-text);
+    font-family:inherit;
+    text-align:left;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    cursor:pointer;
+    transition:border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.glass-demo-card:hover{
+    border-color:rgba(255, 65, 70, 0.8);
+    background:rgba(44, 18, 22, 0.74);
+    box-shadow:0 10px 24px rgba(239, 32, 40, 0.22);
+    transform:translateY(-1px);
+}
+.glass-demo-icon-box{
+    width:46px;
+    height:46px;
+    border-radius:12px;
+    flex:0 0 auto;
+    background:linear-gradient(145deg, var(--glass-red-accent) 0%, var(--glass-red) 52%, var(--glass-red-deep) 100%);
+    color:#FFFFFF;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 6px 14px rgba(239, 32, 40, 0.34);
+}
+.glass-demo-icon-box svg{
+    width:22px;
+    height:22px;
+}
+.glass-demo-meta{
+    display:grid;
+    gap:2px;
+    min-width:0;
+}
+.glass-demo-role{
+    font-size:15.5px;
+    font-weight:700;
+    line-height:1.2;
+    color:var(--glass-text);
+}
+.glass-demo-email{
+    font-size:12.5px;
+    line-height:1.3;
+    color:var(--glass-text-secondary);
+    overflow-wrap:anywhere;
+}
+.glass-demo-pass{
+    font-size:12px;
+    line-height:1.3;
+    color:var(--glass-text-muted);
+    font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.glass-login-footer{
+    width:min(740px, 100%);
+    margin:2px auto 0;
+    padding-top:14px;
+    border-top:1px solid rgba(255, 255, 255, 0.12);
+    text-align:center;
+}
+.glass-login-signup{
+    margin:0;
     font-size:14px;
-    font-weight:800;
-    word-break:break-word;
+    color:var(--glass-text-secondary);
 }
-@media (max-width: 900px){
-    .auth-demo-grid{
+.glass-login-signup a{
+    margin-left:6px;
+    color:var(--glass-red-accent);
+    font-weight:600;
+    text-decoration:underline;
+    text-underline-offset:3px;
+}
+.glass-login-signup a:hover{
+    color:#FF6B70;
+}
+.glass-login-back:focus-visible,
+.glass-pw-toggle:focus-visible,
+.glass-forgot-link:focus-visible,
+.glass-submit-btn:focus-visible,
+.glass-demo-card:focus-visible,
+.glass-login-signup a:focus-visible{
+    outline:2px solid var(--glass-red-accent);
+    outline-offset:2px;
+}
+@media (max-height: 790px) and (min-width: 769px){
+    .glass-login-body{
+        padding:14px 24px;
+    }
+    .glass-login-panel{
+        padding:18px 36px 18px;
+        gap:10px;
+        border-radius:28px;
+    }
+    .glass-login-logo{
+        height:34px;
+    }
+    .glass-login-title{
+        font-size:2.05rem;
+    }
+    .glass-login-input{
+        height:44px;
+    }
+    .glass-submit-btn{
+        height:46px;
+    }
+    .glass-demo-section{
+        gap:10px;
+    }
+    .glass-demo-grid{
+        gap:10px;
+    }
+    .glass-demo-card{
+        padding:10px 13px;
+    }
+    .glass-demo-icon-box{
+        width:42px;
+        height:42px;
+    }
+    .glass-login-footer{
+        padding-top:10px;
+    }
+}
+@media (max-width: 960px){
+    .glass-login-stage{
+        width:min(740px, 100%);
+    }
+    .glass-login-panel{
+        border-radius:26px;
+        padding:22px 24px;
+    }
+}
+@media (max-width: 640px){
+    .glass-login-body{
+        padding:14px 12px;
+        align-items:flex-start;
+    }
+    .glass-login-panel{
+        border-radius:22px;
+        padding:18px 16px;
+        gap:13px;
+    }
+    .glass-login-header{
+        gap:10px;
+    }
+    .glass-login-logo{
+        height:30px;
+        max-width:165px;
+    }
+    .glass-login-brand-sep{
+        display:none;
+    }
+    .glass-login-back{
+        font-size:12.5px;
+        padding:4px 6px;
+    }
+    .glass-login-title{
+        font-size:1.85rem;
+    }
+    .glass-login-subtitle{
+        font-size:13.5px;
+    }
+    .glass-login-input{
+        height:46px;
+        font-size:16px;
+    }
+    .glass-submit-btn{
+        height:48px;
+        font-size:15.5px;
+    }
+    .glass-demo-grid{
         grid-template-columns:1fr;
+        gap:10px;
+    }
+    .glass-demo-card{
+        padding:11px 13px;
     }
 }
 .panel-lead-filter-row{

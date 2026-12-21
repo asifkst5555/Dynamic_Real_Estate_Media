@@ -448,8 +448,8 @@
           @else
           <button class="panel-btn panel-btn-primary" type="button" disabled>View Media</button>
           @endif
+          <a class="panel-link" href="{{ route('admin.projects.workspace', $project) }}">Open Project</a>
           @if($canManagePipeline)
-          <a class="panel-link" href="{{ route('admin.clients.show', ['client' => $project->client_id, 'project_id' => $project->id]) }}">Open Project</a>
           <a class="panel-link" href="{{ route('admin.clients.show', $project->client_id) }}">Open Client</a>
           @endif
           @if($canViewInvoices ?? false)
@@ -457,7 +457,7 @@
           @endif
         </div>
       </div>
-      <div class="media-project-details" data-project-details> data-project-details>
+      <div class="media-project-details" data-project-details>
 
       @if($canUploadProjectMedia)
       <div class="media-stage-section">

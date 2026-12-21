@@ -1,24 +1,30 @@
 ---
 deployment:
   tasks:
-    - export APPPATH=/home/cotp5210/repositories/maccento
-    - export PUBLICPATH=/home/cotp5210/public_html
+    - export APPPATH=/home/u776743488/media_ddgbd_app
+    - export PUBLICPATH=/home/u776743488/domains/ddgbd.com/public_html/media
     - /bin/mkdir -p "$PUBLICPATH/assets"
     - /usr/bin/rsync -a --delete "$APPPATH/public/assets/" "$PUBLICPATH/assets/"
     - /usr/bin/rsync -a "$APPPATH/public/.htaccess" "$PUBLICPATH/.htaccess"
+    - /usr/bin/rsync -a "$APPPATH/public/robots.txt" "$PUBLICPATH/robots.txt"
+    - /usr/bin/rsync -a "$APPPATH/public/favicon.ico" "$PUBLICPATH/favicon.ico"
     - /usr/bin/rsync -a "$APPPATH/public/index.php" "$PUBLICPATH/index.php"
-    - /bin/sed -i "s#require __DIR__.'/../vendor/autoload.php';#require '/home/cotp5210/repositories/maccento/vendor/autoload.php';#g" "$PUBLICPATH/index.php"
-    - /bin/sed -i "s#\$app = require_once __DIR__.'/../bootstrap/app.php';#\$app = require_once '/home/cotp5210/repositories/maccento/bootstrap/app.php';#g" "$PUBLICPATH/index.php"
+    - /bin/sed -i "s#__DIR__.'/../storage/framework/maintenance.php'#'/home/u776743488/media_ddgbd_app/storage/framework/maintenance.php'#g" "$PUBLICPATH/index.php"
+    - /bin/sed -i "s#__DIR__.'/../vendor/autoload.php'#'/home/u776743488/media_ddgbd_app/vendor/autoload.php'#g" "$PUBLICPATH/index.php"
+    - /bin/sed -i "s#__DIR__.'/../bootstrap/app.php'#'/home/u776743488/media_ddgbd_app/bootstrap/app.php'#g" "$PUBLICPATH/index.php"
     - cd "$APPPATH"
-    - /usr/local/bin/ea-php83 /opt/cpanel/composer/bin/composer install --no-dev --optimize-autoloader --no-interaction || composer install --no-dev --optimize-autoloader --no-interaction
-    - /usr/local/bin/ea-php83 artisan migrate --force || php artisan migrate --force
-    - /usr/local/bin/ea-php83 artisan optimize:clear || php artisan optimize:clear
-    - /usr/local/bin/ea-php83 artisan optimize || php artisan optimize
+    - php -r "is_link('$PUBLICPATH/storage') || symlink('$APPPATH/storage/app/public', '$PUBLICPATH/storage');"
+    - composer install --no-dev --optimize-autoloader --no-interaction
+    - php artisan migrate --force
+    - php artisan optimize:clear
+    - php artisan config:cache
+    - php artisan route:cache
+    - php artisan view:cache
     - export DEPLOY_COMMIT=$(/usr/bin/git -C "$APPPATH" rev-parse --short HEAD || echo unknown)
     - export DEPLOY_TIME=$(/bin/date -u +"%Y-%m-%dT%H:%M:%SZ")
     - export DEPLOY_ENV=$(/usr/bin/grep -E '^APP_ENV=' "$APPPATH/.env" | /usr/bin/head -n1 | /usr/bin/cut -d'=' -f2- | /bin/sed 's/^"//;s/"$//' || echo production)
     - export DEPLOY_VERSION=$(/usr/bin/grep -E '^APP_VERSION=' "$APPPATH/.env" | /usr/bin/head -n1 | /usr/bin/cut -d'=' -f2- | /bin/sed 's/^"//;s/"$//' || true)
-    - export DEPLOYED_BY=$(/usr/bin/whoami || echo cpanel)
-    - export PHP_VERSION=$(/usr/local/bin/ea-php83 -r 'echo PHP_VERSION;' 2>/dev/null || php -r 'echo PHP_VERSION;' 2>/dev/null || echo unknown)
+    - export DEPLOYED_BY=$(/usr/bin/whoami || echo hostinger)
+    - export PHP_VERSION=$(php -r 'echo PHP_VERSION;' 2>/dev/null || echo unknown)
     - if [ -z "$DEPLOY_VERSION" ]; then DEPLOY_VERSION="$DEPLOY_COMMIT"; fi
-    - /bin/printf '{"app":"maccento","app_version":"%s","environment":"%s","commit":"%s","deployed_at_utc":"%s","deployed_by":"%s","php_version":"%s"}\n' "$DEPLOY_VERSION" "$DEPLOY_ENV" "$DEPLOY_COMMIT" "$DEPLOY_TIME" "$DEPLOYED_BY" "$PHP_VERSION" > "$PUBLICPATH/deploy.json"
+    - /bin/printf '{"app":"dynamic-real-estate-media","app_version":"%s","environment":"%s","commit":"%s","deployed_at_utc":"%s","deployed_by":"%s","php_version":"%s"}\n' "$DEPLOY_VERSION" "$DEPLOY_ENV" "$DEPLOY_COMMIT" "$DEPLOY_TIME" "$DEPLOYED_BY" "$PHP_VERSION" > "$PUBLICPATH/deploy.json"

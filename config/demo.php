@@ -1,12 +1,19 @@
 <?php
 
 return [
-    'enabled' => (bool) env('DEMO_MODE', true),
+    'enabled' => filter_var(
+        env('APP_DEMO_MODE', env('DEMO_MODE', false)),
+        FILTER_VALIDATE_BOOLEAN
+    ),
 
     'accounts' => [
         [
             'role' => 'admin',
-            'label' => 'Admin Demo',
+            'label' => 'Admin',
+            'badge' => 'CRM & Operations',
+            'summary' => 'Full business dashboard, leads, quotes, billing, team & system health.',
+            'cta' => 'Explore as Admin',
+            'redirect_route' => 'admin.dashboard',
             'name' => 'Admin',
             'email' => 'admin@dynamic.com',
             'phone' => '+15140000001',
@@ -14,7 +21,11 @@ return [
         ],
         [
             'role' => 'client',
-            'label' => 'Client Demo',
+            'label' => 'Client',
+            'badge' => 'Client Portal',
+            'summary' => 'Track projects, bookings, quotes, invoices, messages & downloads.',
+            'cta' => 'Explore as Client',
+            'redirect_route' => 'user.dashboard',
             'name' => 'Client',
             'email' => 'client@dynamic.com',
             'phone' => '+15140000002',
@@ -22,7 +33,11 @@ return [
         ],
         [
             'role' => 'photographer',
-            'label' => 'Photographer Demo',
+            'label' => 'Photographer',
+            'badge' => 'Field Capture',
+            'summary' => 'Assigned shoots, schedules, project details & raw media uploads.',
+            'cta' => 'Explore as Photographer',
+            'redirect_route' => 'admin.projects.index',
             'name' => 'Dynamic Photographer',
             'email' => 'photographer@dynamic.com',
             'phone' => '+15140000003',
@@ -30,7 +45,11 @@ return [
         ],
         [
             'role' => 'editor',
-            'label' => 'Editor Demo',
+            'label' => 'Editor',
+            'badge' => 'Post-Production',
+            'summary' => 'Editing queue, proof galleries, revision feedback & final ZIP delivery.',
+            'cta' => 'Explore as Editor',
+            'redirect_route' => 'admin.media-delivery.index',
             'name' => 'Dynamic Editor',
             'email' => 'editor@dynamic.com',
             'phone' => '+15140000004',
@@ -49,27 +68,38 @@ return [
         [
             'label' => 'Admin',
             'role' => 'admin',
+            'badge' => 'CRM & Ops',
+            'summary' => 'Dashboard, clients, quotes, invoices & reports.',
+            'cta' => 'Explore as Admin',
             'email' => 'admin@dynamic.com',
             'password' => 'admin@1234',
         ],
         [
             'label' => 'Client',
             'role' => 'client',
+            'badge' => 'Portal',
+            'summary' => 'Projects, bookings, payments & media delivery.',
+            'cta' => 'Explore as Client',
             'email' => 'client@dynamic.com',
             'password' => 'client@1234',
         ],
         [
             'label' => 'Photographer',
             'role' => 'photographer',
+            'badge' => 'Shoot Ops',
+            'summary' => 'Assigned shoots, schedules & raw uploads.',
+            'cta' => 'Explore as Photographer',
             'email' => 'photographer@dynamic.com',
             'password' => 'photographer@1234',
         ],
         [
             'label' => 'Editor',
             'role' => 'editor',
+            'badge' => 'Delivery',
+            'summary' => 'Editing queue, revisions & final packages.',
+            'cta' => 'Explore as Editor',
             'email' => 'editor@dynamic.com',
             'password' => 'editor@1234',
         ],
     ],
 ];
-

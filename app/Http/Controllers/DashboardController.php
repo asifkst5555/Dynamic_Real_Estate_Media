@@ -573,8 +573,17 @@ class DashboardController extends Controller
             $projectAction = '';
         }
 
+        $role = strtolower(trim((string) $request->user()?->role));
+        $userId = (int) ($request->user()?->id ?? 0);
+        $isScopedStaff = in_array($role, ['photographer', 'editor'], true);
+
         $baseQuery = ClientProject::query()
             ->with(['client:id,name,email,phone'])
+            ->when($isScopedStaff, function ($query) use ($userId): void {
+                $query->whereHas('assignments', function ($assignmentQuery) use ($userId): void {
+                    $assignmentQuery->where('user_id', $userId);
+                });
+            })
             ->when($scope !== 'all', function ($query) use ($scope): void {
                 if ($scope === 'ongoing') {
                     $query->whereIn('status', ['accepted', 'shooting', 'editing']);
@@ -606,15 +615,22 @@ class DashboardController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $totalProjects = ClientProject::count();
-        $ongoingProjects = ClientProject::whereIn('status', ['accepted', 'shooting', 'editing'])->count();
-        $completedProjects = ClientProject::where('status', 'complete')->count();
-        $dueThisWeek = ClientProject::query()
+        $kpiBaseQuery = ClientProject::query()
+            ->when($isScopedStaff, function ($query) use ($userId): void {
+                $query->whereHas('assignments', function ($assignmentQuery) use ($userId): void {
+                    $assignmentQuery->where('user_id', $userId);
+                });
+            });
+
+        $totalProjects = (clone $kpiBaseQuery)->count();
+        $ongoingProjects = (clone $kpiBaseQuery)->whereIn('status', ['accepted', 'shooting', 'editing'])->count();
+        $completedProjects = (clone $kpiBaseQuery)->where('status', 'complete')->count();
+        $dueThisWeek = (clone $kpiBaseQuery)
             ->whereIn('status', ['accepted', 'shooting', 'editing'])
             ->whereNotNull('due_at')
             ->whereBetween('due_at', [now()->startOfDay(), now()->copy()->addDays(7)->endOfDay()])
             ->count();
-        $overdueProjects = ClientProject::query()
+        $overdueProjects = (clone $kpiBaseQuery)
             ->whereIn('status', ['accepted', 'shooting', 'editing'])
             ->whereNotNull('due_at')
             ->where('due_at', '<', now())
@@ -1284,6 +1300,12 @@ class DashboardController extends Controller
     public function adminApiIntegrationsUpdate(Request $request): RedirectResponse
     {
         $this->ensureOwnerAdminAccess($request);
+
+        if ($this->isAppDemoMode()) {
+            return back()->withErrors([
+                'api_integrations' => 'Modifying API, payment, mail, or storage integration credentials is disabled in Demo Mode.',
+            ]);
+        }
 
         $validated = $request->validate([
             'stripe_publishable_key' => ['nullable', 'string', 'max:255'],
@@ -2947,6 +2969,12 @@ class DashboardController extends Controller
     {
         $this->ensureOwnerAdminAccess($request);
 
+        if ($this->isAppDemoMode()) {
+            return back()->withErrors([
+                'backup' => 'Modifying backup schedule settings is disabled while Demo Mode is active.',
+            ]);
+        }
+
         $validated = $request->validate([
             'enabled' => ['nullable', 'in:0,1'],
             'run_time' => ['required', 'date_format:H:i'],
@@ -2972,6 +3000,12 @@ class DashboardController extends Controller
     public function adminBackupRunNow(Request $request)
     {
         $this->ensureOwnerAdminAccess($request);
+
+        if ($this->isAppDemoMode()) {
+            return back()->withErrors([
+                'backup' => 'Database backup export is disabled while Demo Mode is active.',
+            ]);
+        }
 
         $exitCode = Artisan::call('system:db-backup', [
             '--force' => true,
@@ -3018,6 +3052,12 @@ class DashboardController extends Controller
     {
         $this->ensureOwnerAdminAccess($request);
 
+        if ($this->isAppDemoMode()) {
+            return back()->withErrors([
+                'backup' => 'Database restore is disabled while Demo Mode is active.',
+            ]);
+        }
+
         $validated = $request->validate([
             'backup_file' => ['required', 'string'],
         ]);
@@ -3037,6 +3077,12 @@ class DashboardController extends Controller
     public function adminBackupUploadRestore(Request $request): RedirectResponse
     {
         $this->ensureOwnerAdminAccess($request);
+
+        if ($this->isAppDemoMode()) {
+            return back()->withErrors([
+                'backup_upload' => 'Database upload & restore is disabled while Demo Mode is active.',
+            ]);
+        }
 
         $validated = $request->validate([
             'backup_upload' => ['required', 'file', 'max:512000'],
@@ -3063,6 +3109,12 @@ class DashboardController extends Controller
     public function adminBackupDownload(Request $request)
     {
         $this->ensureOwnerAdminAccess($request);
+
+        if ($this->isAppDemoMode()) {
+            return back()->withErrors([
+                'backup_file' => 'Downloading database backups is disabled while Demo Mode is active.',
+            ]);
+        }
 
         $file = basename((string) $request->query('file', ''));
         if ($file === '') {
@@ -3182,6 +3234,12 @@ class DashboardController extends Controller
     public function adminClientUpdate(Request $request, Client $client): RedirectResponse
     {
         $this->ensurePipelineWriteAccess($request);
+
+        if (method_exists($client, 'isProtectedDemoClient') && $client->isProtectedDemoClient()) {
+            return back()->withErrors([
+                'client' => 'Protected demo client records cannot be edited in Demo Mode.',
+            ]);
+        }
 
         $linkedUserId = $client->user_id ?: $client->user?->id;
         $validated = $request->validate([
@@ -3314,6 +3372,12 @@ class DashboardController extends Controller
     public function adminUserUpdate(Request $request, User $user): RedirectResponse
     {
         $this->ensureOwnerAdminAccess($request);
+
+        if ($this->isAppDemoMode() && method_exists($user, 'isProtectedDemoUser') && $user->isProtectedDemoUser()) {
+            return back()->withErrors([
+                'user' => 'Protected demo user credentials and roles cannot be modified in Demo Mode.',
+            ]);
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -3505,6 +3569,12 @@ class DashboardController extends Controller
     {
         $this->ensureOwnerAdminAccess($request);
 
+        if (method_exists($client, 'isProtectedDemoClient') && $client->isProtectedDemoClient()) {
+            return back()->withErrors([
+                'client' => 'Protected demo client records cannot be deleted.',
+            ]);
+        }
+
         $clientName = $client->name ?: ('Client #' . $client->id);
         $snapshot = $client->only(['name', 'email', 'phone', 'company', 'status']);
         $client->delete();
@@ -3596,6 +3666,12 @@ class DashboardController extends Controller
     public function adminClientAnonymize(Request $request, Client $client): RedirectResponse
     {
         $this->ensureOwnerAdminAccess($request);
+
+        if (method_exists($client, 'isProtectedDemoClient') && $client->isProtectedDemoClient()) {
+            return back()->withErrors([
+                'client' => 'Protected demo client records cannot be anonymized.',
+            ]);
+        }
 
         $suffix = 'deleted+' . $client->id . '@example.invalid';
         $placeholderName = 'Deleted Client #' . $client->id;
@@ -9105,6 +9181,11 @@ public function userDeliveriesIndex(Request $request): View
     {
         $useSandbox = $this->resolvePayPalSandbox();
         return $useSandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
+    }
+
+    private function isAppDemoMode(): bool
+    {
+        return (bool) config('demo.enabled', false);
     }
 
     private function isPaymentDemoMode(): bool

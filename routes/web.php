@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthOtpController;
 use App\Http\Controllers\AdminAssistantController;
+use App\Http\Controllers\Api\SendGridInboundController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,21 +22,25 @@ Route::view('/about-us', 'welcome', ['page' => 'about'])->name('about');
 Route::view('/our-services', 'welcome', ['page' => 'services'])->name('services');
 Route::view('/portfolio', 'welcome', ['page' => 'portfolio'])->name('portfolio');
 Route::view('/our-plan', 'welcome', ['page' => 'plan'])->name('plan');
+Route::post('/webhooks/sendgrid/inbound', [SendGridInboundController::class, 'parse'])->middleware('throttle:sendgrid-webhook');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthOtpController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthOtpController::class, 'login'])
         ->middleware('throttle:login')
         ->name('login.store');
+    Route::post('/login/demo', [AuthOtpController::class, 'demoLogin'])
+        ->middleware('throttle:login')
+        ->name('login.demo');
     Route::get('/signup', [AuthOtpController::class, 'showRegister'])->name('signup');
     Route::post('/signup', [AuthOtpController::class, 'register'])->name('signup.store');
 });
 
 Route::middleware('auth')->group(function (): void {
-    Route::get('/dashboard', function () {
+    Route::get('/dashboard', function (\App\Services\DemoAccountProvisioner $demoAccountProvisioner) {
         $user = auth()->user();
-        $normalizedRole = strtolower(trim((string) $user?->role));
-        return redirect()->route(in_array($normalizedRole, ['admin', 'owner', 'manager', 'photographer', 'editor'], true) ? 'admin.dashboard' : 'user.dashboard');
+
+        return redirect()->route($demoAccountProvisioner->targetRouteForRole($user?->role));
     })->name('dashboard');
 
     Route::middleware('role:admin,owner,manager,photographer,editor')->group(function (): void {
@@ -46,7 +51,6 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/admin/projects', [DashboardController::class, 'adminProjectsIndex'])->name('admin.projects.index');
         Route::get('/admin/projects/{project}/workspace', [DashboardController::class, 'adminProjectWorkspace'])->name('admin.projects.workspace');
         Route::get('/admin/projects/{project}/calendar.ics', [DashboardController::class, 'adminProjectCalendarIcs'])->name('admin.projects.calendar');
-        Route::post('/admin/projects', [DashboardController::class, 'adminProjectStore'])->name('admin.projects.store');
         Route::get('/admin/media-delivery', [DashboardController::class, 'adminMediaDeliveryIndex'])->name('admin.media-delivery.index');
         Route::get('/admin/projects/{project}/media/{media}/view', [DashboardController::class, 'adminProjectMediaView'])->name('admin.projects.media.view');
         Route::post('/admin/projects/{project}/comments', [DashboardController::class, 'adminProjectCommentStore'])->name('admin.projects.comments.store');
@@ -110,6 +114,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/admin/clients/{client}/projects', [DashboardController::class, 'adminClientProjectStore'])->name('admin.clients.projects.store');
         Route::get('/admin/clients/{client}/export', [DashboardController::class, 'adminClientExport'])->name('admin.clients.export');
         Route::post('/admin/clients/{client}/anonymize', [DashboardController::class, 'adminClientAnonymize'])->name('admin.clients.anonymize');
+        Route::post('/admin/projects', [DashboardController::class, 'adminProjectStore'])->name('admin.projects.store');
         Route::post('/admin/projects/{project}/status', [DashboardController::class, 'adminClientProjectStatusUpdate'])->name('admin.projects.status');
         Route::post('/admin/projects/{project}/assignments', [DashboardController::class, 'adminProjectAssignmentsUpdate'])->name('admin.projects.assignments.update');
         Route::post('/admin/projects/{project}/tasks', [DashboardController::class, 'adminProjectTaskStore'])->name('admin.projects.tasks.store');

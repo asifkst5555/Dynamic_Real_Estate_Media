@@ -1671,7 +1671,12 @@
         <div class="panel-brand-meta">
           <p class="panel-brand-name">{{ config('branding.crm_name', 'Dynamic Real Estate Media CRM') }}</p>
           @auth
-          <p class="panel-brand-role">{{ strtoupper((string) auth()->user()->role) }}</p>
+          <p class="panel-brand-role">
+            {{ strtoupper((string) auth()->user()->role) }}
+            @if(config('demo.enabled'))
+            &middot; DEMO
+            @endif
+          </p>
           @endauth
         </div>
         <button class="panel-collapse-toggle" type="button" aria-label="Collapse sidebar" data-panel-collapse>

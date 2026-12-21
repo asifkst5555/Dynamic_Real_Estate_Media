@@ -89,7 +89,7 @@ class ClientManagementBackendTest extends TestCase
             ->post(route('admin.clients.store'), [
                 'name' => 'Updated Client Name',
                 'email' => 'client@example.com',
-                'password' => 'secret12345',
+                'password' => 'ClientPass#2026!',
                 'phone' => '1234567890',
                 'company' => 'Updated Company',
                 'role' => 'client',

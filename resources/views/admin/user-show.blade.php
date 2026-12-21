@@ -79,32 +79,41 @@
       </div>
     </div>
 
+    @php
+      $isProtectedDemoUser = (bool) config('demo.enabled', false) && method_exists($account, 'isProtectedDemoUser') && $account->isProtectedDemoUser();
+    @endphp
+    @if($isProtectedDemoUser)
+    <div class="panel-alert panel-alert-info" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #c7d6f0; background: #eef4ff; color: #1e3a8a; font-size: 0.9rem;">
+      <strong>Demo Mode Protection:</strong> Protected demo account credentials and roles cannot be modified while Demo Mode is active.
+    </div>
+    @endif
+
     <div class="user-edit-grid">
       <form method="post" action="{{ route('admin.users.update', $account) }}" class="user-edit-form">
         @csrf
         <div class="panel-form-row">
-          <input class="panel-input" type="text" name="name" value="{{ old('name', $account->name) }}" placeholder="Full name" required>
-          <input class="panel-input" type="email" name="email" value="{{ old('email', $account->email) }}" placeholder="Email (login)" required>
+          <input class="panel-input" type="text" name="name" value="{{ old('name', $account->name) }}" placeholder="Full name" @disabled($isProtectedDemoUser) required>
+          <input class="panel-input" type="email" name="email" value="{{ old('email', $account->email) }}" placeholder="Email (login)" @disabled($isProtectedDemoUser) required>
         </div>
         <div class="panel-form-row">
-          <input class="panel-input" type="text" name="phone" value="{{ old('phone', $account->phone) }}" placeholder="Phone">
-          <select class="panel-select" name="role" required>
+          <input class="panel-input" type="text" name="phone" value="{{ old('phone', $account->phone) }}" placeholder="Phone" @disabled($isProtectedDemoUser)>
+          <select class="panel-select" name="role" @disabled($isProtectedDemoUser) required>
             @foreach($roles as $role)
             <option value="{{ $role }}" @selected(old('role', $account->role) === $role)>{{ ucfirst($role) }}</option>
             @endforeach
           </select>
         </div>
         <div class="panel-form-row">
-          <input class="panel-input" type="password" name="password" placeholder="New password (leave blank to keep current)">
-          <input class="panel-input" type="password" name="password_confirmation" placeholder="Confirm new password">
+          <input class="panel-input" type="password" name="password" placeholder="New password (leave blank to keep current)" @disabled($isProtectedDemoUser)>
+          <input class="panel-input" type="password" name="password_confirmation" placeholder="Confirm new password" @disabled($isProtectedDemoUser)>
         </div>
         <p class="user-edit-help">Leave the password fields empty if you only want to update profile details.</p>
         <div class="panel-form-row">
-          <input class="panel-input" type="text" name="company" value="{{ old('company', $linkedClient?->company) }}" placeholder="Company / Team">
+          <input class="panel-input" type="text" name="company" value="{{ old('company', $linkedClient?->company) }}" placeholder="Company / Team" @disabled($isProtectedDemoUser)>
         </div>
-        <textarea class="panel-textarea" name="notes" placeholder="Client or account notes">{{ old('notes', $linkedClient?->notes) }}</textarea>
+        <textarea class="panel-textarea" name="notes" placeholder="Client or account notes" @disabled($isProtectedDemoUser)>{{ old('notes', $linkedClient?->notes) }}</textarea>
         <div class="user-edit-actions">
-          <button class="panel-btn panel-btn-primary" type="submit">Save User</button>
+          <button class="panel-btn panel-btn-primary" type="submit" @disabled($isProtectedDemoUser)>{{ $isProtectedDemoUser ? 'Protected in Demo Mode' : 'Save User' }}</button>
           @if((int) auth()->id() === (int) $account->id)
           <span class="panel-badge">Current user</span>
           @endif

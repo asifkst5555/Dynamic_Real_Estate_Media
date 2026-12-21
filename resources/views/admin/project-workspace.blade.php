@@ -202,9 +202,9 @@
         @endif
       </article>
 
+      @if($canManageProjects && $project->client)
       <article class="panel-card">
         <h3 class="panel-section-title">Create Invoice</h3>
-        @if($canManageProjects && $project->client)
         <form method="post" action="{{ route('admin.clients.invoices.store', $project->client) }}" class="panel-stack">
           @csrf
           <input type="hidden" name="client_project_id" value="{{ $project->id }}">
@@ -228,10 +228,8 @@
           <textarea class="panel-textarea" name="notes" placeholder="Invoice notes (optional)"></textarea>
           <button class="panel-btn panel-btn-primary" type="submit">Create Invoice</button>
         </form>
-        @else
-        <p class="panel-muted">Invoice creation is not available.</p>
-        @endif
       </article>
+      @endif
 
       <article class="panel-card">
         <h3 class="panel-section-title">Project Tasks</h3>
@@ -320,13 +318,11 @@
             <p class="panel-muted">No comments yet.</p>
           @endforelse
         </div>
-        @if($canManageProjects)
         <form method="post" action="{{ route('admin.projects.comments.store', $project) }}" class="panel-stack" style="margin-top: 12px;">
           @csrf
           <textarea class="panel-textarea" name="body" rows="3" placeholder="Add a comment..." required></textarea>
           <button class="panel-btn panel-btn-primary" type="submit">Post Comment</button>
         </form>
-        @endif
       </article>
     </div>
 
@@ -337,7 +333,9 @@
           <div><strong>Schedule:</strong> {{ $project->scheduled_at?->format('Y-m-d H:i') ?: '-' }}</div>
           <div><strong>Due:</strong> {{ $project->due_at?->format('Y-m-d H:i') ?: '-' }}</div>
           <div><strong>Status:</strong> {{ ucfirst($project->status) }}</div>
+          @if($canManageProjects)
           <div><strong>Invoices:</strong> {{ $project->invoices?->count() ?? 0 }}</div>
+          @endif
           <div><strong>Open Tasks:</strong> {{ $project->tasks?->whereIn('status', ['open','in_progress','blocked'])->count() ?? 0 }}</div>
         </div>
         @if($canManageProjects)
@@ -345,7 +343,7 @@
           @csrf
           <div class="panel-form-row">
             <select class="panel-select" name="status" required>
-              @foreach(['accepted','shooting','editing','delivered','cancelled','archived'] as $status)
+              @foreach(['accepted','shooting','editing','complete'] as $status)
               <option value="{{ $status }}" @selected($project->status === $status)>{{ ucfirst($status) }}</option>
               @endforeach
             </select>
@@ -358,13 +356,16 @@
       <article class="panel-card">
         <h3 class="panel-section-title">Quick Actions</h3>
         <div class="project-side-actions">
-          @if($project->client)
+          @if($canManageProjects && $project->client)
           <a class="panel-btn panel-btn-primary" href="{{ route('admin.clients.show', $project->client) }}">Open Client</a>
           @endif
+          @if($project->scheduled_at || $project->due_at)
           <a class="panel-btn" href="{{ route('admin.projects.calendar', $project) }}">Add to Calendar (.ics)</a>
+          @endif
           <a class="panel-btn" href="{{ route('admin.media-delivery.index', ['media_search' => $project->title]) }}#project-{{ $project->id }}">Media Delivery</a>
+          @if($canManageProjects)
           <a class="panel-btn" href="{{ route('admin.invoices.index', ['invoice_project' => $project->id]) }}">Project Invoices</a>
-          <a class="panel-btn" href="{{ route('user.projects.show', $project) }}">Open Client Portal</a>
+          @endif
         </div>
       </article>
     </aside>

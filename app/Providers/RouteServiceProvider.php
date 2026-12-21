@@ -29,11 +29,17 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        RateLimiter::for('sendgrid-webhook', function (Request $request) {
+            return Limit::perMinute(600)->by($request->ip());
+        });
+
         RateLimiter::for('login', function (Request $request) {
             $email = Str::lower(trim((string) $request->input('email')));
-            $key = $email !== '' ? $email . '|' . $request->ip() : $request->ip();
+            $demoRole = Str::lower(trim((string) $request->input('role')));
+            $identifier = $email !== '' ? $email : ($demoRole !== '' ? 'demo:' . $demoRole : '');
+            $key = $identifier !== '' ? $identifier . '|' . $request->ip() : $request->ip();
 
-            return Limit::perMinute(5)->by($key);
+            return Limit::perMinute(10)->by($key);
         });
 
         $this->routes(function () {
